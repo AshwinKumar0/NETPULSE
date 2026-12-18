@@ -1,6 +1,6 @@
 # Work on one question at a time
 
-Use a private clone and an approved agent environment. Read [AGENTS.md](AGENTS.md), PROJECT-PLAN.md (archived) and [the handoff](RELEASE-HANDOFF.md). Do not share customer data or grant an agent wider access than the task needs.
+Use your own fork and a separate working branch. Read [AGENTS.md](AGENTS.md), [PROJECT-PLAN.md](PROJECT-PLAN.md) and [the handoff](RELEASE-HANDOFF.md). Do not share customer data or grant an agent wider access than the task needs.
 
 ## First branch
 
@@ -11,7 +11,7 @@ git pull --ff-only
 git switch -c codex/p07-retention-review
 ```
 
-For the offline Git bundle, clone it into a new directory with `git clone -b main ../NetPulse.bundle NetPulse-review`. Skip the remote synchronization commands until the owner has configured a private remote. Never share a working branch between concurrent agents.
+For the offline Git bundle, clone it into a new directory with `git clone -b main ../NetPulse.bundle NetPulse-review`. Skip the remote synchronization commands until the owner has configured a remote. Never share a working branch between concurrent agents.
 
 ## Prepare a Windows development copy
 
@@ -40,7 +40,7 @@ The demo writes synthetic fixtures and captures to an ignored directory. For loc
 2. Reproduce offline. Preserve raw observations, skip reasons, units, timestamps, attribution and earlier saved reports. Never infer a healthy result from a missing value.
 3. Make a small reversible change. Add a regression test. For storage changes, demonstrate backup, old data compatibility and rollback. For frontend changes, inspect both themes and narrow and wide windows.
 4. Run the commands above. Inspect staged files with `git diff --cached --stat`. Exclude screenshots with real data, credentials, raw logs, binaries, local caches and signing material.
-5. Update the tracker with observed results, limitations and the next acceptance check. Push only to the authorized private remote when permitted. Open a draft pull request against main. A human owner reviews changes to scoring, privileges, migrations and distribution.
+5. Update the tracker with observed results, limitations and the next acceptance check. Push only to your fork when permitted. Open a draft pull request against main. A human owner reviews changes to scoring, privileges, migrations and distribution.
 
 ## Suggested handoff to another agent
 
@@ -48,6 +48,6 @@ The demo writes synthetic fixtures and captures to an ignored directory. For loc
 
 ## Automation and release boundaries
 
-The private review workflow builds the frontend and runs the synthetic browser path on Windows. Run the full database-backed Python suite locally with the pinned resources. Never use privileged pull_request_target workflows for untrusted code. Only enable hosted CI if the owner authorizes that environment.
+The review workflow builds the frontend and runs the synthetic browser path on Windows. Run the full database-backed Python suite locally with the pinned resources. Never use privileged pull_request_target workflows for untrusted code. Only enable hosted CI if the owner authorizes that environment.
 
 The archived setup recipe expects the original packaging layout. For a clean release, use build-portable.ps1 after restoring databases and building dependencies. Package the new timestamped NetPulse directory with design/archive.py and pass a fresh ZIP path as its second argument. Supply NSIS and review input paths in make_setup.py, setup.nsi and tests/setup_smoke.py. The isolated upgrade test needs the old installation payload. See RELEASE-HANDOFF.md. Do not relabel an existing ZIP as a fresh build.

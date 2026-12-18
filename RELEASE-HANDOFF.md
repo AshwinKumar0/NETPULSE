@@ -1,6 +1,6 @@
 # NetPulse 1.5.2 Windows x64 candidate
 
-Work in the private NetPulse clone. See CONTRIBUTING.md and VERIFICATION.md. Original local build paths below are historical and excluded from Git. Leave Network_Troubleshoot and earlier portable builds untouched. Read AGENTS.md. Use synthetic or saved reports only for diagnostics.
+Work in the NetPulse clone. See CONTRIBUTING.md and VERIFICATION.md. Original local build paths below are historical and excluded from Git. Leave Network_Troubleshoot and earlier portable builds untouched. Read AGENTS.md. Use synthetic or saved reports only for diagnostics.
 
 ## Delivery
 Share dist/release-152-r3/NetPulse-Setup-1.5.2-r3.exe and SHA256.txt only. The installer is unsigned. Requires WebView2 and Windows network utilities. Installs per user under LocalAppData/Programs/NetPulse. Normal launch can run monitoring against example.com and example.org. Review destination permissions before launching. Report exports may include private network details. Command Center checks preserve monitored targets. Diagnostics can change them.

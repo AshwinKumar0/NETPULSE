@@ -1,6 +1,6 @@
 # Historical planning and decisions
 
-See current status (archived). Older builds mentioned below are historical.
+See [current status](PROJECT-PLAN.md). Older builds mentioned below are historical.
 
 ## Decision log
 

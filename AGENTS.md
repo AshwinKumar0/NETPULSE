@@ -1,6 +1,6 @@
 # Before editing
 
-Use [the branch workflow](CONTRIBUTING.md) and status tracker (archived). Start from main on a new codex/ branch. Use synthetic data only. Keep real hostnames, reports, keys and installers out of Git. Avoid live diagnostics. Report observed results and remaining uncertainty. Never merge, publish or change permissions without owner approval.
+Use [the branch workflow](CONTRIBUTING.md) and [status tracker](PROJECT-PLAN.md). Start from main on a new codex/ branch. Use synthetic data only. Keep real hostnames, reports, keys and installers out of Git. Avoid live diagnostics. Report observed results and remaining uncertainty. Never merge, publish or change permissions without owner approval.
 
 # NETPULSE design workflow
 

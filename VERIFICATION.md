@@ -1,25 +1,12 @@
-# Private repository, licensing and verification
+# Licensing and verification
 
-## Repository owner checklist
-
-1. Create an **empty private** GitHub repository called NetPulse. Do not initialize it with another README or license. Review the local main branch first. This kit does not grant GitHub access.
-2. From the NetPulse folder, after authorization, connect the empty repository and push only main. Replace OWNER with the account or organization name.
-
-```powershell
-git remote add origin https://github.com/OWNER/NetPulse.git
-git remote -v
-git push -u origin main
-```
-
-3. Restrict access to approved people and tools. Give reviewers read access where possible. Require pull requests and independent review on main where the account supports it. Avoid giving an agent admin access, publisher keys or export credentials.
-4. After checking distribution rights, create a private **pre-release** for the archived candidate. Attach the setup EXE, portable ZIP, Third party notices.txt and SHA256SUMS.txt from the separate Release folder. The code snapshot was assembled after these binaries were built. Identify the files as imported artifacts. Do not claim a CI build or signed provenance for them.
-5. Keep real traces, exported HTML, local data, personal screenshots and the handoff bundle out of issues and Git. Give agents only the source and necessary approved resources.
+Original NETPULSE source is MIT licensed. The 1.5.2-r3 downloads predate the license change and were imported from a local build. Their tagged snapshot contains the earlier notice. Keep third-party notices with distributions. Never publish real network evidence.
 
 ## Four different questions
 
 | Question | Evidence |
 |---|---|
-| Who may use the code? | [LICENSE](LICENSE) reserves original rights for private authorized work. [GitHub licensing guidance](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository) explains repository licensing. |
+| Who may use the code? | [LICENSE](LICENSE) grants MIT permissions for original NETPULSE code. [GitHub licensing guidance](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository) explains repository licensing. |
 | Who signed this commit? | Configure an authorized maintainer's SSH or GPG signing key in GitHub, sign future commits with `git commit -S`, then verify the badge. See [GitHub commit verification](https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification). This local baseline is unsigned. |
 | Did the downloaded bytes change? | Compare SHA-256 with the [recorded hashes](docs/SHA256SUMS.txt) obtained through a trusted independent channel. An attacker could replace a file and the checksum beside it. |
 | Who published the Windows executable? | A trusted publisher signature on the app and setup, checked using [Microsoft SignTool](https://learn.microsoft.com/en-us/windows/win32/seccrypto/signtool). Both supplied executables are unsigned. |

@@ -2,7 +2,7 @@
 
 **Find out why a website failed from one Windows computer, then take the evidence into a support ticket.**
 
-Windows x64 · 1.5.2 · Setup revision 3 · Private pilot candidate · Unsigned
+Windows x64 · 1.5.2 · Setup revision 3 · Pilot candidate · Unsigned
 
 [Install](#install-on-windows) · [Read a result](#read-a-result) · [Project plan](PROJECT-PLAN.md) · [Start a branch](CONTRIBUTING.md) · [Verify a release](VERIFICATION.md)
 
@@ -38,7 +38,7 @@ A completed run can contain failures. One probe cannot establish an ISP-wide out
 
 ## Install on Windows
 
-Get the files from the owner's private **Release** folder or the private repository's **Releases** page once uploaded. [Verify the SHA-256 hashes](VERIFICATION.md) first.
+Download from [GitHub Releases](https://github.com/AshwinKumar0/NETPULSE/releases). [Verify the SHA-256 hashes](VERIFICATION.md) first.
 
 | Choose | File | Instructions |
 |---|---|---|
@@ -70,4 +70,4 @@ flowchart LR
 
 [Original requirements](01-product.md) · [Phase status and all 17 requirements](PROJECT-PLAN.md) · [Original decisions](DECISIONS.md) · [Agent workflow](AGENTS.md) · [Release evidence](RELEASE-HANDOFF.md)
 
-**Private project.** Only authorized reviewers and contributors may use this source. See [LICENSE](LICENSE) and [third-party notices](docs/THIRD-PARTY.txt).
+Original NETPULSE code is available under the [MIT License](LICENSE). Third-party software, assets and data retain their own terms. See [third-party notices](docs/THIRD-PARTY.txt).

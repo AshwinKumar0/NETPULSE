@@ -1,15 +1,21 @@
-NETPULSE — Private use and contribution terms
+MIT License
 
-Copyright © 2026 the respective NETPULSE rights holders. All rights reserved.
+Copyright (c) 2026 NETPULSE contributors
 
-Only people explicitly authorized by the owner may access, copy, build,
-test and modify the original project materials for private review and
-contribution to this project. Access is limited to the authorized scope.
-Do not publish, redistribute, sublicense, deploy for others, or upload
-these materials to third-party AI services without separate permission.
-Use only approved agents and environments. Keep this notice with copies.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-Third-party components, datasets, designs and notices retain their own
-terms. These restrictions apply only to rights controlled by the project
-owner. No transfer of contributor copyright is implied. Agree contribution
-rights with the owner before merging third-party contributions.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

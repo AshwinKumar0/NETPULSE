@@ -1,4 +1,4 @@
-name: Private review
+name: NETPULSE review
 on:
   pull_request:
   workflow_dispatch:
