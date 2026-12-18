@@ -48,6 +48,6 @@ The demo writes synthetic fixtures and captures to an ignored directory. For loc
 
 ## Automation and release boundaries
 
-The review workflow builds the frontend and runs the synthetic browser path on Windows. Run the full database-backed Python suite locally with the pinned resources. Never use privileged pull_request_target workflows for untrusted code. Only enable hosted CI if the owner authorizes that environment.
+The review workflow builds the frontend and runs the synthetic browser path on Windows. The parallel python-regressions job verifies the portable archive checksum, restores only the three lookup databases and runs all pytest tests on Windows. At least 180 must run with no skips. Run the same suite locally before submission. Never use privileged pull_request_target workflows for untrusted code. Only enable hosted CI if the owner authorizes that environment.
 
 The archived setup recipe expects the original packaging layout. For a clean release, use build-portable.ps1 after restoring databases and building dependencies. Package the new timestamped NetPulse directory with design/archive.py and pass a fresh ZIP path as its second argument. Supply NSIS and review input paths in make_setup.py, setup.nsi and tests/setup_smoke.py. The isolated upgrade test needs the old installation payload. See RELEASE-HANDOFF.md. Do not relabel an existing ZIP as a fresh build.
