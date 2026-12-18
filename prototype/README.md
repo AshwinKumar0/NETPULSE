@@ -1,3 +1,5 @@
+> **Live app** — Follow [the current development guide](../CONTRIBUTING.md). The notes below refer to the older demo only.
+
 # NetPulse interactive prototype
 
 Open NetPulse.html (archived) in a desktop browser. This file includes React, styles, icons and the Inter font. No server or internet connection is needed. The interface uses only fictional measurements, including its connection status. No probes run.

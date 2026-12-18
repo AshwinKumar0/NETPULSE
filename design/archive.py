@@ -51,7 +51,7 @@ with (root / "Third party notices.txt").open("w", encoding="utf8") as out:
                     sep="\n",
                     file=out,
                 )
-archive = Path("NetPulse-1.4.0-Windows.zip")
+archive = Path(argv[2]) if len(argv) > 2 else root.parent / "NetPulse-portable.zip"
 with ZipFile(archive, "x", compression=ZIP_DEFLATED) as z:
     for p in root.rglob("*"):
         if p.is_file():

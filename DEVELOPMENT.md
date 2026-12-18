@@ -68,7 +68,7 @@ The portable build requires resources/city.mmdb and resources/asn.mmdb from the 
 
 ~~~powershell
 .\.venv\Scripts\python -c "from netpulse.atlas import BUNDLE, refresh; [refresh(BUNDLE,k) for k in ('city','asn') if not (BUNDLE/(k+'.mmdb')).exists()]"
-~~~ 
+~~~
 
 NetPulse stores updates in data/atlas. DB-IP supplies the mapping used for new network summaries. IPtoASN remains the raw trace snapshot and fallback. The portable archive includes license notices. The live build in prototype/live.cjs bundles local flags, time zones and country outlines into the same HTML as the desktop UI. The map requests no external tiles.
 

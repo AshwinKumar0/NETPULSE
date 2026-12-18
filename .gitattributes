@@ -1,3 +1,6 @@
 * text=auto eol=lf
 *.png binary
 *.ps1 text eol=crlf
+# The live builder embeds these styles verbatim in the archived UI snapshot.
+prototype/*.css -text
+docs/THIRD-PARTY.txt -text -whitespace
