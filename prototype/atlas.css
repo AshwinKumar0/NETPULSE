@@ -1806,3 +1806,12 @@ html:has(.atlas)::-webkit-scrollbar-thumb,
 .atlas .cc .ccScroll {
   overscroll-behavior: contain;
 }
+
+.atlas .cc .emptyMonitors {margin: clamp(24px,8vh,96px) auto; max-width:560px;padding:28px}
+.atlas .cc .emptyMonitors p {color:var(--muted);line-height:1.6}
+.atlas .cc .emptyMonitors button {padding:9px 14px;margin-right:10px;border-radius:8px;background:var(--control);color:var(--ink)}
+.atlas .cc .emptyMonitors .ccRun {background:var(--primary);color:white}
+
+.atlas .workspace .targetControls {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px;border-bottom:1px solid var(--line)}
+.atlas .workspace .targetControls form, .atlas .workspace .targetControls label {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.atlas .workspace .targetControls input[name=capacity] {width:72px}

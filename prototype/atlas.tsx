@@ -373,6 +373,7 @@ export function Atlas(m: any) {
       );
       if (action === "remove" && value === site) choose("");
       if (action === "add") type("");
+      if (action === "promote") choose(value);
       revision();
     } catch (e) {
       fail((e as Error).message);
@@ -1714,60 +1715,105 @@ export function Atlas(m: any) {
           {a("Refresh", revision)}
         </p>
       );
-    else if (v === 7 || v === 41) {
-      label = "Manage monitored sites";
-      controls = (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            change("add", pin);
-          }}
-        >
-          <input
-            aria-label="Pin hostname"
-            placeholder="Hostname"
-            value={pin}
-            onChange={(e) => type(e.target.value)}
-          />
-          <button className="aPrimary" disabled={working || !pin.trim()}>
-            Pin site
-          </button>
-        </form>
+    else if (!sites.length && ![7, 41].includes(v) && g === 0) {
+      label = "No monitored sites";
+      content = (
+        <div className="aPad">
+          Add a site to start collecting measurements.{" "}
+          {a("Manage targets", () => go(7))}
+        </div>
       );
-      content = list(
-        "Hostname|Role|Last check|Status|Action",
-        sites.map((s: any) => [
-          s.host,
-          s.host === d.primary
-            ? "Primary"
-            : s.host === d.reference
-              ? "Reference"
-              : "Additional",
-          date(s.last),
-          s.state,
-          area(
-            a("History", () => {
-              choose(s.host);
-              go(8);
-            }),
-            s.host !== d.primary &&
+      inspector = note(
+        "Saved checks",
+        "Previous reports are still available in Reports.",
+      );
+    } else if (v === 7 || v === 41) {
+      label = "Manage monitored sites";
+      summary = null;
+      controls = (
+        <div className="targetControls">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              change("add", pin);
+            }}
+          >
+            <input
+              aria-label="Website hostname"
+              placeholder="Hostname"
+              value={pin}
+              onChange={(e) => type(e.target.value)}
+            />
+            <button className="aPrimary" disabled={working || !pin.trim()}>
+              Add site
+            </button>
+          </form>{" "}
+          <form
+            key={d.site_limit}
+            onSubmit={(e) => {
+              e.preventDefault();
+              change(
+                "limit",
+                String(new FormData(e.currentTarget).get("capacity")),
+              );
+            }}
+          >
+            <label>
+              Site limit (2–32){" "}
+              <input
+                name="capacity"
+                type="number"
+                min={2}
+                max={32}
+                required
+                defaultValue={d.site_limit ?? 6}
+              />
+            </label>
+            <button disabled={working}>Save limit</button>
+          </form>
+        </div>
+      );
+      content = !sites.length ? (
+        <p className="aEmpty">
+          No monitored sites. The first site you add becomes primary.
+        </p>
+      ) : (
+        list(
+          "Hostname|Role|Last check|Status|Actions",
+          sites.map((s: any) => [
+            s.host,
+            s.host === d.primary
+              ? "Primary"
+              : s.host === d.reference
+                ? "Reference"
+                : "Additional",
+            date(s.last),
+            s.state,
+            area(
+              a("History", () => {
+                choose(s.host);
+                go(8);
+              }),
+              s.host !== d.primary &&
+                a("Make primary", () => change("promote", s.host), working),
               a("Remove", () => change("remove", s.host), working),
-          ),
-        ]),
+            ),
+          ]),
+        )
       );
       inspector = (
         <>
           {note(
-            "Primary and reference",
-            "The submitted pair replaces the prior pair. Quick from the topology preserves it.",
+            sites.length + " of " + (d.site_limit ?? 6) + " sites",
+            "Two sites are checked at a time. Larger lists can take longer than a minute.",
           )}
           {note(
-            "Up to four pinned sites",
-            "Pinned hosts stay configured across checks. Removing an additional host stops monitoring it.",
+            "Changing the primary",
+            "Make primary swaps roles. Removing the primary promotes the reference first, then the next site alphabetically. Removing a site keeps its saved reports.",
             1,
           )}
           {note(
-            "60 second interval",
+            "60 second target interval",
             "Windows DNS, three pings and one direct HTTPS HEAD per eligible site. Monitoring pauses during checks. Seven days of history are retained.",
             2,
           )}
@@ -2277,7 +2323,7 @@ export function Atlas(m: any) {
       ]);
       inspector = (
         <>
-          {note("NetPulse", "Windows preview · 1.5.2 · Workspace edition")}
+          {note("NetPulse", "Windows preview · 1.5.3 · Workspace edition")}
           {note(
             "Sources",
             "DB-IP.com · CC BY 4.0. Natural Earth map. IPtoASN · ODC-PDDL. RIPEstat and MaxMind GeoLite.",

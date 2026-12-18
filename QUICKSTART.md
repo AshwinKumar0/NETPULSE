@@ -1,4 +1,4 @@
-# NetPulse 1.5.2 • Windows release candidate
+# NetPulse 1.5.3 • Windows release candidate
 
 For Setup, close NetPulse, run the installer and open NetPulse from Start. Reinstalling preserves the data folder. Uninstalling also keeps local history in %LOCALAPPDATA%\Programs\NetPulse\data. Back up this folder before upgrades.
 
@@ -22,7 +22,7 @@ The settings gear changes appearance immediately. Theme, density, motion, panel 
 
 NetPulse starts with example.com and example.org. Command Center Run check and New check leave monitored sites unchanged. Submitting a replacement pair in Diagnostics changes the target and optional reference. The dashboard remembers them across restarts. Only monitor destinations you are permitted to check. Opening a saved report does not change the target. Pause or resume from any page. Pause persists across restarts. Closing NetPulse stops all monitoring. A manual check takes priority.
 
-Open Targets in Find to pin up to four additional hostnames. Select a site to see one hour, 24 hours or seven days of history for the current target. Each minute NetPulse resolves the name, sends three pings and makes one direct HTTPS HEAD request to the first eligible address. It skips redirects and speed tests. One-hour charts show individual readings. Longer views show peaks in 8-minute or 56-minute intervals. The large number shows the last reading. A missing reply can reflect filtering. HTTP 4xx means the server responded, even if it denied the request.
+Open Targets in Find to add, remove or promote any site. The total limit defaults to six and can be set from 2 to 32. Two sites are checked at a time. Removing the primary promotes the reference first, otherwise the first remaining site alphabetically. Removing the final site leaves monitoring idle across restarts. One-time checks and saved reports remain available. Select a site to see one hour, 24 hours or seven days of history for the current target. Each minute NetPulse resolves the name, sends three pings and makes one direct HTTPS HEAD request to the first eligible address. It skips redirects and speed tests. One-hour charts show individual readings. Longer views show peaks in 8-minute or 56-minute intervals. The large number shows the last reading. A missing reply can reflect filtering. HTTP 4xx means the server responded, even if it denied the request.
 
 Two consecutive matching failures confirm an in-app alert. Two clear readings confirm recovery. Timing alerts learn from at least eight comparable readings on the same adapter, address and HTTP status. Gaps over three minutes interrupt confirmation. Alerts apply only to the monitored endpoint. Review the most recent 30 events in the selected period. Monitoring samples stay in data/monitoring.sqlite for seven days, separately from manual reports. Cleanup runs at launch and with each sample.
 

@@ -141,7 +141,9 @@ def application(path, origin, token, probe=measure, *, monitoring=False, notify=
         return app.state.watch.view(hours, target)
 
     @app.post("/api/v1/targets")
-    async def targets(action: Literal["add", "remove", "notify"], value: str):
+    async def targets(
+        action: Literal["add", "remove", "notify", "limit", "promote"], value: str
+    ):
         try:
             app.state.watch.configure(action, value)
         except ValueError as exc:
@@ -210,7 +212,10 @@ def application(path, origin, token, probe=measure, *, monitoring=False, notify=
         )
         watch = app.state.watch
         if not plan.keep_targets:
-            watch.change(host=name, reference=reference)
+            try:
+                watch.change(host=name, reference=reference)
+            except ValueError as exc:
+                return error(422, "target", str(exc))
         key = app.state.store.create(name, ctx)
         watch.change(busy=True)
         task = asyncio.create_task(collect(key, name, ctx))

@@ -152,6 +152,41 @@ def exercise(window):
         click(".aTable tbody button")
         wait("!!document.querySelector('.aOverview')")
         verify_exports(window)
+
+        def button(name):
+            selector = f"Array.from(document.querySelectorAll('button')).find(b=>b.innerText.trim()==={json.dumps(name)} && !b.disabled)"
+            wait("!!" + selector)
+            js(selector + ".click()")
+
+        button("Command center")
+        button("Targets")
+        wait("!!document.querySelector('input[name=capacity]')")
+        js("document.querySelector('input[name=capacity]').value='12'")
+        button("Save limit")
+        wait("document.body.innerText.includes('of 12 sites')")
+        button("Make primary")
+        wait(
+            "document.querySelector('.aTable tbody tr')?.innerText.includes('example.org')"
+        )
+        button("Remove")
+        wait("document.querySelectorAll('.aTable tbody tr').length===1")
+        button("Remove")
+        wait("document.body.innerText.includes('The first site you add')")
+        button("Command center")
+        wait("!!document.querySelector('.emptyMonitors')")
+        click(".emptyMonitors .newCheck")
+        wait("!!document.querySelector('dialog[open]')")
+        button("Cancel")
+        button("Manage targets")
+        wait("!!document.querySelector('input[aria-label=\"Website hostname\"]')")
+        js(
+            """(()=>{const el=document.querySelector('input[aria-label="Website hostname"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'new.test');el.dispatchEvent(new Event('input',{bubbles:true}))})()"""
+        )
+        button("Add site")
+        wait(
+            "document.querySelector('.aTable tbody tr')?.innerText.includes('new.test')"
+        )
+        print("Native promotion, removal, idle mode and adding a site passed")
         passed.append(True)
     finally:
         window.destroy()

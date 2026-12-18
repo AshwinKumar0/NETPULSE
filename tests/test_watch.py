@@ -1,4 +1,5 @@
 import asyncio
+import sqlite3
 from contextlib import closing
 
 import pytest
@@ -128,3 +129,85 @@ def test_local_api(tmp_path):
         assert client.get(path + "?hours=500").status_code == 422
         assert client.post(path + "?paused=true").json()["paused"]
         assert client.get(path).json()["paused"]
+
+
+def test_manage_sites_and_restart(tmp_path):
+    path = tmp_path / "monitors.sqlite"
+    w = watch.Watch(path, False)
+    w.record(point())
+    w.configure("promote", "example.org")
+    assert w.targets() == ["example.org", "example.com"]
+    assert w.view(1)["reference"] == "example.com"
+    w.configure("remove", "example.org")
+    assert w.targets() == ["example.com"]
+    w.configure("remove", "example.com")
+    assert not w.view(1)["fleet"]["sites"]
+    w.change(paused=True)
+    w.db.close()
+    w = watch.Watch(path, False)
+    assert w.targets() == [] and w.paused and w.host is None
+    w.configure("add", "example.com")
+    assert w.host == "example.com" and w.view(1)["count"] == 1
+    w.configure("add", "b.test")
+    w.configure("add", "a.test")
+    w.configure("remove", "example.com")
+    assert w.host == "a.test"
+    w.configure("promote", "b.test")
+    assert w.targets() == ["b.test", "a.test"]
+    w.db.close()
+
+
+def test_site_limits_and_atomic_pair_change(tmp_path):
+    path = tmp_path / "monitoring.sqlite"
+    w = watch.Watch(path, False)
+    for value in ("1", "33", "-2", "2.5"):
+        with pytest.raises(ValueError):
+            w.configure("limit", value)
+    w.configure("limit", "9")
+    for i in range(7):
+        w.configure("add", f"s{i}.test")
+    with pytest.raises(ValueError):
+        w.configure("limit", "8")
+    w.configure("remove", "example.org")
+    w.configure("add", "other.test")
+    before = w.targets()
+    with pytest.raises(ValueError):
+        w.change(host="new.test", reference="ref.test")
+    w.db.close()
+    w = watch.Watch(path, False)
+    assert w.targets() == before and w.site_limit == 9
+    w.db.close()
+
+
+def test_empty_monitor_api(tmp_path):
+    app = application(tmp_path / "history.sqlite", "http://testserver", "secret")
+    with TestClient(app) as c:
+        c.headers["x-netpulse"] = "secret"
+
+        def action(name, value):
+            return c.post("/api/v1/targets", params={"action": name, "value": value})
+
+        assert action("promote", "absent.test").status_code == 422
+        assert action("limit", "10").is_success
+        for host in ["example.com", "example.org"]:
+            assert action("remove", host).is_success
+        d = c.get("/api/v1/monitor").json()
+        assert d["primary"] is None and not d["fleet"]["sites"]
+        assert action("add", "new.test").is_success
+        assert c.get("/api/v1/monitor").json()["primary"] == "new.test"
+
+
+def test_existing_single_column_preferences_upgrade(tmp_path):
+    path = tmp_path / "monitoring.sqlite"
+    with closing(sqlite3.connect(path)) as db:
+        db.executescript(
+            "CREATE TABLE preferences(notify INTEGER); INSERT INTO preferences VALUES (0); CREATE TABLE config(host TEXT, paused INTEGER); INSERT INTO config VALUES ('original.test',1);"
+        )
+    w = watch.Watch(path, False)
+    assert w.targets() == ["original.test"]
+    assert not w.notifications and w.paused and w.site_limit == 6
+    w.configure("remove", "original.test")
+    w.db.close()
+    w = watch.Watch(path, False)
+    assert not w.targets() and not w.notifications and w.paused
+    w.db.close()
