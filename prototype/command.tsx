@@ -792,7 +792,7 @@ export function Command({
       }
     };
     window.addEventListener("keydown", shortcut);
-    refresh();
+    if (children) refresh();
     const t = setInterval(() => refresh(), 6000);
     return () => {
       clearInterval(t);
@@ -815,6 +815,10 @@ export function Command({
         Math.max(36, v + (n * 100) / (ref.current?.clientWidth || 1200)),
       ),
     );
+  const dashboard = !children;
+  useEffect(() => {
+    if (dashboard) refresh();
+  }, [dashboard]);
   const Body = children ? Fragment : DashboardScroll;
   return (
     <div className={children && !overlay ? "cc work" : "cc"} ref={ref}>
@@ -877,9 +881,11 @@ export function Command({
               ? "Paused"
               : data?.busy
                 ? "Manual check"
-                : live
-                  ? "Live"
-                  : "Connecting"}
+                : f && !sites.length
+                  ? "Idle"
+                  : live
+                    ? "Live"
+                    : "Connecting"}
         </button>
         <Clock />
       </div>
@@ -1102,6 +1108,24 @@ export function Command({
                 </section>
               </div>
             </>
+          ) : f && data && !err ? (
+            <section className="ccPane emptyMonitors">
+              <h2>No monitored sites</h2>
+              <p>
+                Add a website for ongoing monitoring or run a one-time check.
+                Saved checks remain in Reports.
+              </p>
+              <button className="ccRun" onClick={() => open(7)}>
+                Manage targets
+              </button>
+              <button
+                className="newCheck"
+                disabled={checking || data.busy}
+                onClick={newCheck}
+              >
+                New check
+              </button>
+            </section>
           ) : (
             <p>{err ? "Monitoring unavailable" : "Loading network paths…"}</p>
           ))}

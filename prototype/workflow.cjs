@@ -100,7 +100,8 @@ const before = process.argv[2] === "before",
     await p.waitForFunction(() => window.saved);
     assert.equal(
       await p.evaluate(() => window.saved[0]),
-      fixture.history.items.find((r) => r.hostname === "portal.example.test").id,
+      fixture.history.items.find((r) => r.hostname === "portal.example.test")
+        .id,
     );
     await btn("View attempts").click();
     const pan = p.locator(".aMain");
@@ -216,6 +217,14 @@ const before = process.argv[2] === "before",
     assert.equal(posts.length, 4);
     await p.keyboard.press("Escape");
     await p.waitForSelector(".checkDialog", { state: "detached" });
+    await btn("Targets").click();
+    await p.locator("input[name=capacity]").waitFor();
+    await btn("Make primary").waitFor();
+    assert.equal(
+      await p.getByRole("button", { name: "Remove", exact: true }).count(),
+      fixture.monitor.fleet.sites.length,
+    );
+    await shot("targets");
     assert(!errors.length, errors.join(";"));
     console.log("flow passed");
   } finally {

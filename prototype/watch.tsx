@@ -94,7 +94,7 @@ export function Monitoring({page,open,api,saveReport}:{saveReport:()=>void,page:
     {!d.events.length&&<p>No confirmed alerts or recoveries in this period.</p>}
     {d.events.map(e=><div className="watchBar" key={e.ts}><b>{e.event}</b><span>{e.evidence}</span><small>{time(e.ts)}</small></div>)}
    </section>
-   <p>NetPulse checks the primary target, its reference and up to four pinned sites once a minute while open. A manual run takes priority. Each sample uses Windows DNS, three pings and a direct HTTPS HEAD request to one address. No speed tests run in the background. Monitoring history stays on this device for seven days.</p>
+   <p>NetPulse checks monitored sites two at a time while open. Set the site limit in Targets. An empty list stays idle. A manual run takes priority. Each sample uses Windows DNS, three pings and a direct HTTPS HEAD request to one address. No speed tests run in the background. Monitoring history stays on this device for seven days.</p>
   </>}
  </div>
 }

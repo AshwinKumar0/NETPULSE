@@ -202,14 +202,23 @@ class Watch:
         CREATE TABLE IF NOT EXISTS fleet(host TEXT PRIMARY KEY, kind TEXT);
         CREATE TABLE IF NOT EXISTS preferences(notify INTEGER);
         INSERT INTO fleet SELECT 'example.org','reference' WHERE NOT EXISTS(SELECT 1 FROM preferences) AND EXISTS(SELECT 1 FROM config WHERE host='example.com');
-        INSERT INTO preferences SELECT 1 WHERE NOT EXISTS(SELECT 1 FROM preferences);
+        INSERT INTO preferences(notify) SELECT 1 WHERE NOT EXISTS(SELECT 1 FROM preferences);
         CREATE TABLE IF NOT EXISTS samples(host TEXT,ts INTEGER,data TEXT,PRIMARY KEY(host,ts));
         CREATE INDEX IF NOT EXISTS age ON samples(ts);
         """)
         with self.db:
             self.db.execute("DELETE FROM samples WHERE ts<?", (now() - WEEK,))
         self.host, paused = self.db.execute("SELECT * FROM config").fetchone()
-        self.host = probes.host_name(self.host)
+        self.host = probes.host_name(self.host) if self.host else None
+        if "site_limit" not in {
+            c[1] for c in self.db.execute("PRAGMA table_info(preferences)")
+        }:
+            self.db.execute(
+                "ALTER TABLE preferences ADD COLUMN site_limit INTEGER NOT NULL DEFAULT 6"
+            )
+        self.site_limit = self.db.execute(
+            "SELECT site_limit FROM preferences"
+        ).fetchone()[0]
         self.paused = bool(paused)
         self.enabled = enabled
         self.notify = notify
@@ -227,7 +236,7 @@ class Watch:
         return list(
             dict.fromkeys(
                 [
-                    self.host,
+                    *([self.host] if self.host else []),
                     *[
                         probes.host_name(r[0])
                         for r in self.db.execute(
@@ -247,22 +256,58 @@ class Watch:
                 )
             self.notify_error = False
             return
+        sites = self.targets()
+        if action == "limit":
+            limit = (
+                int(value)
+                if value.isascii() and value.isdigit() and len(value) <= 2
+                else 0
+            )
+            if not 2 <= limit <= 32:
+                raise ValueError("Choose a limit from 2 to 32 sites.")
+            if limit < len(sites):
+                raise ValueError("Remove sites before reducing the limit.")
+            with self.db:
+                self.db.execute("UPDATE preferences SET site_limit=?", (limit,))
+            self.site_limit = limit
+            return
+
         host = probes.host_name(value)
+        primary = self.host
         with self.db:
             if action == "add":
-                if (
-                    host in self.targets()
-                    or self.db.execute(
-                        "SELECT count(*) FROM fleet WHERE kind='pin'"
-                    ).fetchone()[0]
-                    >= 4
-                ):
+                if host in sites:
+                    raise ValueError("This site is already monitored.")
+                if len(sites) >= self.site_limit:
                     raise ValueError(
-                        "Choose a different host or remove one of the four pinned sites."
+                        "Site limit reached. Raise the limit or remove a site."
                     )
-                self.db.execute("INSERT INTO fleet VALUES (?, 'pin')", (host,))
-            elif action == "remove":
+                if primary:
+                    self.db.execute("INSERT INTO fleet VALUES (?, 'pin')", (host,))
+                else:
+                    primary = host
+            elif action in ("remove", "promote"):
+                if host not in sites:
+                    raise ValueError("This site is no longer monitored.")
+                if action == "promote":
+                    if primary == host:
+                        return
+                    kind = self.db.execute(
+                        "SELECT kind FROM fleet WHERE host=?", (host,)
+                    ).fetchone()[0]
+                    self.db.execute(
+                        "INSERT OR REPLACE INTO fleet VALUES (?,?)", (primary, kind)
+                    )
+                    primary = host
+                elif host == primary:
+                    primary = sites[1] if len(sites) > 1 else None
                 self.db.execute("DELETE FROM fleet WHERE host=?", (host,))
+            else:
+                raise ValueError("Unknown monitoring action.")
+            if primary != self.host:
+                self.db.execute("DELETE FROM fleet WHERE host=?", (primary,))
+                self.db.execute("UPDATE config SET host=?", (primary,))
+        self.host = primary
         self.change()
 
     def overview(self):
@@ -273,23 +318,29 @@ class Watch:
 
     def change(self, host=None, paused=None, busy=None, reference=None):
         self.snapshot = None
-        if host is not None:
-            with self.db:
+        with self.db:
+            if host is not None:
                 self.db.execute("DELETE FROM fleet WHERE kind='reference'")
                 if reference and reference != host:
                     self.db.execute(
                         "INSERT OR IGNORE INTO fleet VALUES (?, 'reference')",
                         (reference,),
                     )
-        if host is not None or paused is not None:
-            with self.db:
-                self.db.execute(
-                    "UPDATE config SET host=coalesce(?,host),paused=coalesce(?,paused)",
-                    (host, paused),
-                )
-            self.host = host or self.host
+                distinct = {
+                    host,
+                    *(row[0] for row in self.db.execute("SELECT host FROM fleet")),
+                }
+                if len(distinct) > self.site_limit:
+                    raise ValueError(
+                        "Raise the site limit in Targets or run a one-time check."
+                    )
+                self.db.execute("UPDATE config SET host=?", (host,))
             if paused is not None:
-                self.paused = paused
+                self.db.execute("UPDATE config SET paused=?", (paused,))
+        if host is not None:
+            self.host = host
+        if paused is not None:
+            self.paused = paused
         if busy is not None:
             self.busy = busy
         if self.job and not self.job.done():
@@ -356,6 +407,7 @@ class Watch:
         return {
             "host": host,
             "primary": self.host,
+            "site_limit": self.site_limit,
             "reference": next(
                 (
                     r[0]
@@ -421,7 +473,7 @@ class Watch:
     async def run(self):
         while True:
             self.wake.clear()
-            if self.paused or self.busy or not self.enabled:
+            if self.paused or self.busy or not self.enabled or not self.host:
                 await self.wake.wait()
                 continue
             start = time.monotonic()
