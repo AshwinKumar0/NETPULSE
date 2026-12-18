@@ -26,3 +26,32 @@ jobs:
       - run: python tools/demo.py
       - run: node workflow.cjs
         working-directory: prototype
+  python-regressions:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements-lock.txt
+      - run: python -m pip install -r requirements-lock.txt
+      - name: Download and verify the pinned lookup databases
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'NetPulse-1.5.2-Windows.zip'
+          curl.exe --fail --location --retry 3 --output $zip https://github.com/AshwinKumar0/NETPULSE/releases/download/v1.5.2-r3/NetPulse-1.5.2-Windows.zip
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python tools/restore_resources.py $zip
+      - name: Run all Python regression tests
+        run: python -m pytest -q tests --tb=short --junitxml=results.xml
+      - name: Verify at least 180 passing tests without skips
+        run: |
+          [xml]$report = Get-Content results.xml -Raw
+          $suite = $report.testsuites.testsuite
+          if ([int]$suite.tests -lt 180 -or [int]$suite.skipped -ne 0) {
+            throw "Expected at least 180 tests and no skips. Found $($suite.tests) tests and $($suite.skipped) skips."
+          }
+          "Python regression tests passed — $($suite.tests)" >> $env:GITHUB_STEP_SUMMARY
