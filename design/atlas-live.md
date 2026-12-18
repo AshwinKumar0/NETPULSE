@@ -1,0 +1,1 @@
+Operators need to move from a measured incident to a saved check without losing context. Use the supplied Atlas screens 1, 16, 25, 33 and 49 as style tiles. Show the run time, endpoint, findings and evidence. Missing values stay unknown. Keep local export and pause actions explicit. Test both palettes and offline history.

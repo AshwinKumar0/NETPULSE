@@ -1,0 +1,94 @@
+.live .verifyBox{display:flex;gap:9px;align-items:baseline;margin-top:15px;font-size:13px;cursor:pointer}
+.live .verifyBox input{min-width:15px;flex:none;accent-color:var(--cyan);margin:0;align-self:flex-start;height:16px}
+.verifyBox small{margin-left:8px;line-height:1.6}
+.geoPanel{container-type:inline-size;overflow-wrap:anywhere}
+.geoPanel .geoHeading,.geoPanel h2,.mapAdvice,.routeFlow,.routeFlow>div,.mapControls,.mapKey,.mapKey span{display:flex;align-items:center;gap:8px}
+.geoPanel .geoHeading{justify-content:space-between;margin-bottom:5px}
+.geoPanel h2 svg,.mapAdvice svg,.routeDisclosure summary,.geoPanel .rise{color:var(--cyan)}
+.geoPanel .geoHeading button{font-size:12px;padding:8px 12px}
+.geoPanel .geoHeading svg{width:16px}
+.geoPanel .destinationGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));gap:12px;margin:16px 0 12px}
+.geoPanel .destinationGrid button{--tone:var(--cyan);align-items:flex-start;text-align:left;display:flex;flex-direction:column;padding:13px 16px;gap:5px;border:1px solid var(--border);background:var(--side);border-radius:10px;justify-content:flex-start}
+.geoPanel .destinationGrid .refDest{--tone:var(--purple)}
+.geoPanel .destinationGrid button:hover{background:var(--hover)}
+.geoPanel .destinationGrid button[aria-pressed=true]{background:color-mix(in srgb,var(--tone) 6%,var(--panel));border-color:var(--tone)}
+.geoPanel .destinationGrid button small{color:var(--tone);font-weight:600}
+.geoPanel .destinationGrid i{background:var(--tone);margin-right:7px}
+.geoPanel .destinationGrid b{font-size:16px;margin:1px 0}
+.geoPanel .destinationGrid span{font-size:13px;font-weight:450;line-height:1.45}
+.geoPanel .destinationGrid span:last-child{color:var(--muted)}
+.geoFlag{display:inline-block;width:18px;height:13.5px;border-radius:2px;margin-right:7px;vertical-align:-1px;background-size:cover;box-shadow:0 0 0 1px var(--border)}
+.mapAdvice{align-items:flex-start;gap:11px;margin:15px 0}
+.mapAdvice svg{margin-top:2px}
+.mapAdvice p:first-child{color:var(--text)}
+.mapLayout{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,30%);border:1px solid var(--border);border-radius:11px;overflow:hidden;background:var(--side)}
+.mapCanvas{position:relative;display:grid;align-items:center;background:var(--bg);min-width:0;overflow:hidden}
+.mapCanvas>svg{width:100%;height:auto;display:block;touch-action:none;cursor:grab}
+.mapCanvas .oceanGrid,.mapCanvas .land,.mapCanvas .routeSegment{pointer-events:none;vector-effect:non-scaling-stroke;stroke:var(--border);stroke-width:.55;fill:none}
+.mapCanvas .land{fill:color-mix(in srgb,var(--muted) 26%,var(--panel));stroke:var(--bg)}
+.mapCanvas .routeSegment{stroke:var(--cyan);stroke-width:1.7;stroke-dasharray:5 3}
+.mapCanvas .mapControls{position:absolute;top:10px;right:10px;gap:2px;border:1px solid var(--border);background:var(--panel);border-radius:7px}
+.mapControls button svg{width:15px;height:15px}
+.mapKey{position:absolute;bottom:10px;left:12px;gap:14px;background:var(--panel);border-radius:6px;padding:5px 9px;font-size:11px}
+.mapCanvas .mapKey span{gap:5px}
+.mapCanvas .mapKey span i{background:var(--cyan)}
+.mapCanvas .mapKey span:nth-child(2) i{background:var(--purple)}
+.mapCanvas .mapKey span:last-child i{background:var(--amber)}
+.mapEmpty{position:absolute;justify-self:center;background:var(--panel);color:var(--muted);border-radius:10px;padding:10px}
+.geoPanel .mapDetail{padding:17px;align-self:center;line-height:1.45;min-width:0}
+.mapDetail>small:first-child{color:var(--cyan);font-weight:600}
+.mapDetail strong{display:block;margin:6px 0;font-size:16px;font-weight:600}
+.placeAddr{font-size:13px;margin:5px 0}
+.mapDetail dl{display:grid;grid-template-columns:auto 1fr;gap:7px;font-size:12px;border-top:1px solid var(--border);padding-top:11px}
+.mapDetail dt{color:var(--muted)}
+.mapDetail dd{margin:0;text-align:right}
+.geoPanel .mapCaption{font-size:12px;margin-top:9px}
+.routeFacts{margin:16px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.routeFacts>div{padding:12px;border:1px solid var(--border);border-radius:8px;font-size:12px;color:var(--muted);line-height:1.55}
+.routeFacts small{display:block}
+.routeFacts b{display:block;color:var(--text);font-size:14px;margin:5px 0}
+.routeFlow{flex-wrap:wrap;margin:12px 0}
+.routeFlow>div>svg{color:var(--muted);width:15px}
+.routeFlow button{flex-direction:column;gap:4px;border:1px solid var(--border);font-size:13px;background:var(--bg);padding:8px 12px;color:var(--cyan)}
+.geoPanel .routeHint,.geoPanel .rise{margin-top:12px}
+.geoPanel .routeDisclosure,.previous,.routeCheck{margin-top:16px;padding-top:15px;border-top:1px solid var(--border)}
+.routeDisclosure summary{cursor:pointer;font-size:13px;font-weight:550;margin-bottom:10px}
+.routeDisclosure summary svg{width:15px;height:15px;vertical-align:middle;margin-right:6px}
+.live .routeDisclosure td,.live .routeDisclosure th{padding:11px 9px;font-size:12px;white-space:normal;overflow-wrap:anywhere}
+.live .routeDisclosure td small{display:block;font-size:11px}
+.live .routeDisclosure td button{color:var(--cyan);font-size:12px;display:inline;padding:0;overflow-wrap:anywhere}
+.live .routeDisclosure td:nth-child(2){width:19%}
+.live .routeDisclosure td:nth-child(3),.live .routeDisclosure td:nth-child(4){width:22%}
+.live .routeDisclosure td:nth-child(5){white-space:nowrap}
+.live .routeDisclosure tr.pinActive{background:var(--hover)}
+.live .routeDisclosure tbody tr:hover{cursor:pointer}
+.geoPanel .previous b,.geoPanel .routeCheck>b{display:inline-block;font-size:13px;margin-bottom:5px}
+@container(max-width:790px){
+ .mapLayout{grid-template-columns:minmax(0,1fr)}
+ .geoPanel .mapDetail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:20px}
+ .mapDetail dl{grid-column:2;grid-row:1/span 5;border:0;margin:0;padding:0}
+ .mapDetail>small,.mapDetail .placeAddr,.mapDetail strong,.mapDetail p{grid-column:1}
+ .routeFacts{grid-template-columns:1fr 1fr}
+ .live .routeDisclosure table{min-width:630px}
+}
+@container(max-width:530px){
+ .geoPanel .mapDetail{display:block}
+ .mapDetail dl{padding:9px 0}
+ .geoPanel .destinationGrid{grid-template-columns:1fr 1fr}
+ .geoPanel .destinationGrid button{padding:10px}
+}.pathHealth{margin:18px 0;line-height:1.5;font-size:14px}
+.pathHealth h3{margin:18px 0 6px;font-size:16px}
+.pathAdvice{padding:15px 18px;border-left:3px solid var(--cyan);background:var(--side);border-radius:8px}
+.pathAdvice h3,.pathAdvice p{margin:4px 0}
+.pathAdvice small{color:var(--cyan)}
+.routeChart{display:grid;gap:6px;align-items:center;font-variant-numeric:tabular-nums}
+.hopLine{display:contents}
+.geoPanel .routeChart button{--bar:var(--cyan);background:var(--side);display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13px;text-align:left;white-space:normal;padding:9px 12px;border-radius:8px;border:1px solid var(--border);height:100%;min-width:0}
+.geoPanel .routeChart button[data-side=Reference]{--bar:var(--purple)}
+.geoPanel .routeChart button:hover:enabled{border-color:var(--bar)}
+.routeChart button i,.routeChart button small{grid-column:1/-1}
+.routeChart i{height:5px;background:var(--bar);border-radius:3px}
+.routeChart button b{color:var(--bar)}
+.routeChart button span{overflow-wrap:anywhere;min-width:0}
+.pathMapStart{scroll-margin-top:80px}
+@container(max-width:620px){.geoPanel .routeChart button{grid-template-columns:1fr;padding:7px;font-size:12px}}

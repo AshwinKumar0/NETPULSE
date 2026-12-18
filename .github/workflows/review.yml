@@ -1,0 +1,28 @@
+name: Private review
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: python -m pip install -r requirements-lock.txt
+      - run: npm ci
+        working-directory: prototype
+      - run: npm run live
+        working-directory: prototype
+      - run: python tools/demo.py
+      - run: node workflow.cjs
+        working-directory: prototype

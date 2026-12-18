@@ -1,0 +1,1808 @@
+.atlas .cc {
+  --bg: var(--paper);
+  --panel: var(--surface);
+  --text: var(--ink);
+  --border: var(--edge);
+  --cyan: var(--accent);
+  --green: var(--teal);
+  --amber: var(--warn);
+  --hover: var(--tint);
+  --purple: var(--accent);
+}
+.atlas .ccNav .allViews {
+  width: 110px;
+  font-size: 13px;
+}
+.atlas .ccNav button[aria-label] {
+  flex-shrink: 0;
+}
+.work {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+}
+.work > .ccMeta,
+.work > .ccNav {
+  flex: none;
+}
+.aBody {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 16px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.aBody :is(input:not([type="checkbox"]), select) {
+  padding: 7px 12px;
+  background: var(--field);
+  color: var(--ink);
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  max-width: 100%;
+  min-width: 0;
+  font-size: 13px;
+  height: 36px;
+}
+.aBody input[type="checkbox"] {
+  accent-color: var(--primary);
+}
+.aBar,
+.aHead,
+.aFlex,
+.aBody form,
+.aTabs,
+.aToggle,
+.aStats,
+.aNote,
+.aThemes {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.aBody .aBar,
+.aPanel,
+.aBody dialog {
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 8px 24px #0002;
+  color: var(--ink);
+  min-width: 0;
+}
+.aBar {
+  min-height: 68px;
+  padding: 10px 19px;
+  flex: none;
+  flex-wrap: wrap;
+}
+.aBar h2,
+.aSettings h2 {
+  font-size: 20px;
+  font-weight: 700;
+}
+.aBar span {
+  flex: 1;
+}
+.aBody small,
+.aBody p {
+  font-size: 13px;
+  color: var(--muted);
+}
+.aBody button {
+  font-size: 13px;
+  min-height: 34px;
+  padding: 6px 14px;
+  font-weight: 600;
+  border-radius: 10px;
+  background: var(--control);
+  overflow-wrap: anywhere;
+}
+.aBody button:hover,
+.aBody button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--tint);
+}
+.aBody button.aPrimary,
+.aBody button.primary {
+  background: var(--primary);
+  color: white;
+}
+.aBody button:disabled {
+  cursor: default;
+  opacity: 0.54;
+}
+.aBar > button:first-child {
+  padding: 6px;
+  background: none;
+}
+.aBody [role="alert"],
+.aBody [role="status"] {
+  border-radius: 10px;
+  padding: 9px 16px;
+  background: var(--green);
+  color: var(--paper);
+  overflow-wrap: anywhere;
+}
+.aBody [role="alert"] {
+  background: var(--heat);
+  color: var(--warn);
+}
+.aStage,
+.aIncidents,
+.aReports,
+.aOverview,
+.aDirectory {
+  min-height: 0;
+  flex: 1;
+  display: grid;
+  gap: 16px;
+  grid-template-rows: minmax(0, 1fr);
+}
+.aStage {
+  grid-template-columns: clamp(196px, 14.84vw, 248px) minmax(0, 1fr) clamp(
+      290px,
+      24.28vw,
+      406px
+    );
+}
+.aPanel {
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--node) transparent;
+  min-height: 0;
+  overflow-wrap: anywhere;
+}
+.aHead {
+  background: var(--band);
+  font-size: 18px;
+  font-weight: 700;
+  border-bottom: 1px solid var(--edge);
+  padding: 10px 19px;
+  min-height: 56px;
+  flex-wrap: wrap;
+}
+.aHead > :last-child:not(:first-child),
+.aHead > small,
+.aHead > button {
+  margin-left: auto;
+}
+.aMain > .aHead {
+  font-size: 16px;
+}
+.aMain > .aHead small {
+  border-radius: 15px;
+  background: var(--tint);
+  color: var(--accent);
+  font-size: 12px;
+  padding: 3px 14px;
+  font-weight: 600;
+}
+.aRail {
+  padding: 12px;
+}
+.aRail > b {
+  display: block;
+  font-size: 13px;
+  padding: 14px;
+  color: var(--muted);
+}
+.aRail button,
+.aDirectory button,
+.aIncidents > .aPanel:first-child > button,
+.aPanel button.aEpisode {
+  display: flex;
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  background: none;
+  padding: 12px 13px;
+  margin: 3px 0;
+  font-weight: 500;
+  gap: 13px;
+  font-size: 14px;
+}
+.aBody .aRail button[aria-pressed="true"],
+.aBody .aEpisode[aria-pressed="true"],
+.aBody .aDirectory button:hover {
+  background: var(--tint);
+  color: var(--accent);
+}
+.aBody .aRail button:hover,
+.aBody .aEpisode:hover {
+  background: var(--control);
+}
+.aTabs {
+  flex-wrap: wrap;
+  gap: 0 24px;
+  border-bottom: 1px solid var(--edge);
+  padding: 0 20px;
+  min-height: 44px;
+  flex: none;
+}
+.aBody > .aTabs {
+  margin-top: -6px;
+}
+.aBody .aTabs button {
+  min-height: 43px;
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 14px;
+  padding: 0;
+  background: none;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+}
+.aBody .aTabs button[aria-pressed="true"],
+.aBody .aTabs button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.aStats {
+  align-items: stretch;
+  padding: 21px 0;
+  border-bottom: 1px solid var(--line);
+  gap: 0;
+}
+.aStats > div {
+  flex: 1;
+  min-width: 0;
+  padding: 0 clamp(12px, 1.4vw, 24px);
+  border-right: 1px solid var(--edge);
+}
+.aStats > div:last-child {
+  border: 0;
+}
+.aStats b {
+  font-size: clamp(15px, 1.2vw, 20px);
+  display: block;
+  margin-top: 4px;
+  letter-spacing: -0.45px;
+  overflow-wrap: anywhere;
+}
+.aStats > div:first-child b {
+  color: var(--accent);
+}
+.aPad {
+  padding: 20px;
+}
+.aNotes .aPad {
+  padding-top: 5px;
+}
+.aNote {
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+  align-items: flex-start;
+}
+.aNote svg {
+  color: var(--accent);
+  margin-top: 2px;
+}
+.aNote:first-child svg {
+  color: var(--teal);
+}
+.aNote > div > div {
+  margin-top: 4px;
+  color: var(--muted);
+  line-height: 1.6;
+  font-size: 14px;
+}
+.aNote:last-child {
+  border-bottom: 0;
+}
+.aFlex,
+.aBody form {
+  flex-wrap: wrap;
+}
+.aPad > .aFlex,
+.aPad > button {
+  margin-top: 14px;
+}
+.aPanel > .aFlex,
+.aPanel > form {
+  border-bottom: 1px solid var(--edge);
+  padding: 12px 19px;
+}
+.aBody .aTable {
+  overflow: auto;
+  margin: 0 19px;
+  scrollbar-width: thin;
+}
+.aBody .aTable table {
+  width: 100%;
+  min-width: 0;
+  border-collapse: collapse;
+  text-align: left;
+  table-layout: auto;
+  white-space: normal;
+}
+.aBody .aTable :is(th, td) {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  padding: 10px 12px;
+  width: auto;
+  min-width: 68px;
+  max-width: 280px;
+  color: var(--ink);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  height: 48px;
+  text-align: left;
+}
+.aBody .aTable th {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  height: 35px;
+  padding-block: 6px;
+}
+.aTable tr[tabindex] {
+  cursor: pointer;
+}
+.aBody .aTable tr[aria-selected="true"],
+.aBody .aTable tr[tabindex]:hover {
+  background: var(--tint);
+}
+.aBody .aTable button {
+  color: var(--accent);
+  background: none;
+  padding: 0;
+}
+.aTable + .aTable {
+  margin-top: 18px;
+}
+.aEmpty {
+  padding: 24px;
+}
+.aRaw {
+  margin-top: 18px;
+}
+.aRaw summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.aRaw pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: 12px;
+}
+.aPanel section,
+.aPanel .block {
+  box-shadow: none;
+  border: none;
+  border-radius: 0;
+  margin: 0;
+  max-width: 100%;
+  background: var(--surface);
+}
+.aBody .aPanel .launcher {
+  padding: 16px;
+}
+.aBody .launcher form {
+  display: flex;
+  gap: 10px;
+}
+.aBody .launcher .hostField {
+  min-width: 160px;
+  flex: 1;
+}
+.aBody .launcher .hostField input {
+  width: 100%;
+  padding-left: 34px;
+}
+.aBody .watchGraph {
+  height: auto;
+  margin: 12px auto;
+  padding: 10px 20px;
+  max-width: 850px;
+}
+.aBody .watchGraph svg {
+  display: block;
+  width: 100%;
+  height: 176px;
+}
+.aBody .watchGraph svg path[stroke="currentColor"] {
+  stroke: var(--accent);
+}
+.aIncidents {
+  grid-template-columns: 15.25% 33.42% minmax(0, 1fr);
+}
+.aEpisode {
+  flex-direction: column;
+  align-items: flex-start;
+  border-bottom: 1px solid var(--line);
+}
+.aOverview,
+.aReports {
+  grid-template-columns: minmax(0, 1.94fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1.6fr) minmax(0, 1fr);
+}
+.aReports {
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1.28fr) minmax(0, 1fr);
+}
+.aReports > .aPanel:last-child {
+  grid-column: span 2;
+}
+.aOverview > .aPanel:last-child {
+  grid-row: 1/3;
+  grid-column: 2;
+}
+.aBody .ccPlot {
+  height: 208px;
+}
+.aOverview .ccPlot {
+  height: clamp(150px, 22vh, 290px);
+}
+.aOverview .aStats {
+  padding-block: 12px;
+}
+.aOverview .aTable td {
+  height: 39px;
+  padding-block: 6px;
+}
+.aBody dialog {
+  width: min(1200px, 92vw);
+  height: 90vh;
+  padding: 0;
+  overflow: auto;
+}
+.aBody dialog::backdrop {
+  background: #04061299;
+  backdrop-filter: blur(3px);
+}
+.aBody dialog > .aHead {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+}
+.aDirectory {
+  grid-template-columns: 1fr 1.95fr 1fr 1.2fr 1fr;
+}
+.aDirectory button {
+  padding: 4px 16px;
+  font-size: 13px;
+  min-height: 28px;
+  margin: 0;
+}
+.aDirectory .aPanel:nth-child(2) {
+  display: grid;
+  grid-template-rows: 56px repeat(14, 40px);
+  grid-auto-flow: column;
+  grid-template-columns: 1fr 1fr;
+}
+.aDirectory .aPanel:nth-child(2) .aHead {
+  grid-column: span 2;
+}
+.aDialog {
+  width: min(1010px, 98%);
+  margin: auto;
+  min-height: min(660px, 100%);
+}
+.aSettings {
+  display: grid;
+  grid-template-columns: 245px 1fr;
+}
+.aSettings .aRail {
+  border-right: 1px solid var(--edge);
+  background: var(--field);
+}
+.aThemes {
+  margin: 16px 0;
+}
+.aThemes button {
+  flex: 1;
+  flex-direction: column;
+}
+.aThemes button div {
+  width: 100%;
+  aspect-ratio: 1.78;
+  background-size: cover;
+  border-radius: 7px;
+}
+.aToggle {
+  min-height: 78px;
+  border-bottom: 1px solid var(--line);
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  cursor: pointer;
+  font-weight: 550;
+}
+.aToggle input {
+  appearance: none;
+  width: 40px;
+  height: 22px;
+  border-radius: 22px;
+  background: var(--node);
+  padding: 3px;
+  cursor: pointer;
+}
+.aToggle input:checked {
+  background: var(--primary);
+}
+.aToggle input:before {
+  content: "";
+  display: block;
+  width: 16px;
+  height: 16px;
+  background: white;
+  border-radius: 50%;
+}
+.aToggle input:checked:before {
+  margin-left: auto;
+}
+.compact .aTable td {
+  height: 34px;
+  padding-block: 5px;
+}
+.compact .aNote,
+.compact .aRail button {
+  padding-block: 8px;
+}
+.still .ccCanvas circle {
+  display: none;
+}
+.still * {
+  animation: none !important;
+  transition: none !important;
+}
+@media (max-width: 1300px) {
+  .aDirectory {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: auto;
+    overflow: auto;
+  }
+  .aDirectory .aPanel {
+    overflow: visible;
+  }
+  .aDirectory .aPanel:nth-child(2) {
+    display: block;
+  }
+  .aHead {
+    font-size: 16px;
+  }
+  .aBody,
+  .aStage {
+    gap: 10px;
+  }
+  .aRail button {
+    padding: 9px 5px;
+  }
+  .aStage {
+    grid-template-columns: minmax(0, 1fr) 310px;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .aStage .aRail {
+    grid-column: 1/-1;
+    display: flex;
+    gap: 4px;
+    overflow: auto;
+    padding: 4px;
+    white-space: nowrap;
+  }
+  .aStage .aRail b {
+    display: none;
+  }
+  .aStage .aRail button {
+    flex: none;
+    width: auto;
+    font-size: 12px;
+    padding: 5px 9px;
+  }
+  .aBody .aBar small {
+    display: none;
+  }
+  .aTabs {
+    gap: 0 14px;
+  }
+}
+@media (max-width: 960px) {
+  .aBody {
+    display: block;
+  }
+  .aBody > * {
+    margin-bottom: 10px;
+  }
+  .aBody > .aTabs {
+    margin: 0 0 10px;
+  }
+  .aOverview,
+  .aReports,
+  .aStage,
+  .aIncidents,
+  .aDirectory,
+  .aSettings {
+    display: block;
+  }
+  .aPanel {
+    max-height: 62vh;
+    margin-bottom: 10px;
+  }
+  .aSettings .aRail {
+    display: flex;
+    overflow: auto;
+    white-space: nowrap;
+  }
+  .aDialog {
+    max-height: none;
+    min-height: 0;
+  }
+  .aSettings .aRail button {
+    width: auto;
+  }
+  .aBar h2 {
+    font-size: 16px;
+  }
+  .aBody .aTabs {
+    flex-wrap: nowrap;
+    overflow: auto;
+    white-space: nowrap;
+  }
+  .aBody .aStats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .work .ccMeta:last-child {
+    display: none;
+  }
+  .aBody .aPanel.aRail {
+    display: flex;
+  }
+  .aBody .aPanel.aRail button {
+    flex: none;
+  }
+  .aDirectory .aPanel {
+    max-height: none;
+  }
+}
+.atlas .ccNav button[title] {
+  background: #10332f;
+  color: #3fd6c1;
+}
+.atlas.light .ccNav button[title] {
+  background: #e3f6f2;
+  color: #0b7a6e;
+}
+.atlas .cc .aTabs button[aria-pressed],
+.atlas .cc .aRail button[aria-pressed] {
+  box-shadow: none;
+}
+.atlas .cc .aTabs button[aria-pressed="true"] {
+  background: none;
+}
+.aStrip {
+  display: flex;
+  gap: 6px;
+  height: 108px;
+  align-items: end;
+  margin: 12px 28px;
+  border-bottom: 1px solid var(--edge);
+}
+.aStrip span {
+  flex: 1;
+  background: var(--trace);
+  min-width: 2px;
+  border-radius: 3px 3px 0 0;
+}
+.aCompare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  flex: 1;
+  min-height: 0;
+  gap: 16px;
+}
+.aCompare > .aPanel:last-child {
+  grid-column: span 2;
+}
+.aCompare .aTable td {
+  height: 40px;
+  padding: 7px 12px;
+}
+.aCompare .aPad {
+  padding: 8px 30px;
+  font-size: 13px;
+}
+.aCompare .meter {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.meter i {
+  flex: 1;
+  background: var(--line);
+  height: 8px;
+  border-radius: 6px;
+}
+.meter em {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: 6px;
+}
+.meter em.ref {
+  background: var(--dot);
+}
+.aPanel .aHead .tag {
+  background: var(--tint);
+  color: var(--accent);
+  border-radius: 15px;
+  padding: 4px 14px;
+  margin-left: auto;
+}
+.aSettings {
+  height: calc(100% - 56px);
+}
+@media (max-width: 1300px) {
+  .aDirectory {
+    grid-auto-rows: max-content;
+    grid-template-rows: max-content max-content;
+  }
+  .aDirectory .aPanel {
+    overflow: auto;
+    min-height: max-content;
+  }
+  .aStage .aRail button svg {
+    display: none;
+  }
+}
+@media (max-width: 960px) {
+  .aCompare {
+    display: block;
+  }
+  .aDirectory .aPanel {
+    min-height: 0;
+  }
+  .aBody .aStage .aRail {
+    flex-wrap: wrap;
+  }
+  .aPanel .aHead {
+    font-size: 15px;
+  }
+}
+.atlas .cc > .aBody:has(.aDialog) {
+  position: fixed;
+  inset: 56px 0 0;
+  z-index: 8;
+  background: #04061299;
+  backdrop-filter: blur(3px);
+  padding: 12px 16px 56px;
+  display: flex;
+}
+.atlas .aDialog {
+  height: 660px;
+  min-height: 0;
+  flex-shrink: 1;
+}
+.atlas .aDialog .aHead button {
+  margin-left: auto;
+}
+.atlas .aDialog .aSettings {
+  height: auto;
+}
+.atlas .aMain .mapLayout {
+  display: block;
+  border: 0;
+  border-radius: 0;
+  background: var(--field);
+}
+.atlas .aMain .mapCanvas {
+  background: var(--field);
+}
+.atlas .aMain .mapCanvas .land {
+  fill: var(--edge);
+  stroke: var(--field);
+}
+.atlas .aMain .mapCanvas .routeSegment {
+  stroke: var(--dot);
+}
+.atlas .aMain .mapDetail {
+  padding: 16px;
+  background: var(--surface);
+}
+@media (max-width: 960px) {
+  .atlas .cc > .aBody:has(.aDialog) {
+    inset: 90px 0 0;
+    padding: 8px;
+  }
+}
+
+/* Keep navigation independent of report length, loading state and panel widths. */
+.atlas .ccNav {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  min-height: 56px;
+  height: 56px;
+  white-space: nowrap;
+  padding: 0 16px;
+}
+.atlas .ccNav b {
+  width: clamp(174px, 13vw, 208px);
+  margin: 0;
+}
+.atlas .ccNav button {
+  flex: none;
+  padding: 0 10px;
+  width: clamp(118px, 10vw, 160px);
+  height: 32px;
+}
+.atlas .ccNav button:first-of-type {
+  width: 154px;
+}
+.atlas .ccNav .allViews {
+  width: 76px;
+}
+.atlas .ccNav button[aria-label]:not(.allViews) {
+  width: 34px;
+}
+.atlas .ccNav button[title] {
+  width: 100px;
+  min-width: 0;
+  font-size: 12px;
+  height: 26px;
+  padding: 0;
+}
+.atlas .ccNav time {
+  width: 111px;
+  text-align: right;
+  font-size: 14px;
+}
+.atlas .ccNav button:hover {
+  color: var(--accent);
+}
+.atlas .work {
+  height: 100dvh;
+  overflow: hidden;
+  display: flex;
+}
+.workspace.aBody {
+  gap: 12px;
+  padding: 0;
+  overflow: hidden;
+}
+.sectionNav {
+  background: var(--surface);
+  border-block: 1px solid var(--line);
+  display: flex;
+  align-items: stretch;
+  flex: none;
+  gap: clamp(7px, 1.45vw, 24px);
+  height: 47px;
+  padding-inline: 14px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  white-space: nowrap;
+}
+.workspace .sectionNav button {
+  position: relative;
+  background: transparent;
+  color: var(--muted);
+  border-radius: 0;
+  flex: none;
+  padding: 0 3px;
+  font-size: 14px;
+  font-weight: 550;
+}
+
+.workspace .sectionNav button:is(:hover, [aria-current="page"]) {
+  background: transparent;
+  color: var(--accent);
+}
+.workspace .sectionNav button[aria-current="page"]:after {
+  content: "";
+  position: absolute;
+  height: 3px;
+  background: currentColor;
+  inset: auto 0 0;
+  border-radius: 4px;
+}
+.workspace .aBar {
+  min-height: 42px;
+  height: 42px;
+  border: none;
+  box-shadow: none;
+  padding: 0 4px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  gap: 16px;
+  background: none;
+}
+.workspace .aBar h2,
+.workspace .aBar > small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.workspace .aBar h2 {
+  font-size: 20px;
+  max-width: 45%;
+}
+.workspace .aBar > small {
+  display: block;
+  font-size: 13px;
+}
+.workspace .aBar > .aFlex,
+.workspace .aBar > button {
+  flex: none;
+  flex-wrap: nowrap;
+}
+.workspace .aBar > span {
+  flex: 1;
+}
+.workspace .aBar > button:first-child {
+  background: var(--control);
+}
+.workspace .aStage,
+.workspace .aIncidents {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(310px, 28vw, 440px);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 14px;
+}
+.workspace .aIncidents {
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.25fr);
+}
+.workspace .aOverview {
+  grid-template-rows: minmax(180px, 0.9fr) minmax(130px, 1fr);
+}
+.workspace .aPanel {
+  scrollbar-gutter: stable;
+  scrollbar-color: var(--node) transparent;
+}
+.workspace .aMain > .aTabs {
+  background: var(--band);
+  padding: 0 19px;
+  min-height: 49px;
+  align-items: stretch;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.workspace .aMain > .aTabs button {
+  min-height: 48px;
+}
+.workspace .aMain > .aFlex {
+  padding-block: 10px;
+}
+.workspace .aStats {
+  padding: 15px 0;
+}
+.workspace .aHead {
+  min-height: 49px;
+  font-size: 16px;
+}
+.workspace .aTable th {
+  background: transparent;
+}
+.workspace .aHead .aFlex {
+  margin-left: auto;
+}
+.workspace .aStats b {
+  font-size: 17px;
+}
+.workspace .aHead small {
+  margin-left: auto;
+}
+.workspace .duration {
+  position: relative;
+  isolation: isolate;
+  padding: 4px 8px;
+}
+.workspace .duration i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--accent);
+  opacity: 0.17;
+  border-radius: 5px;
+  z-index: -1;
+}
+.work > .ccMeta:last-child {
+  height: 38px;
+  font-size: 12px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.work > .ccMeta:last-child span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.workspace .aFeedback {
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  max-width: 80vw;
+  box-shadow: 0 6px 20px #0002;
+}
+.workspace .aFeedback:empty {
+  display: none;
+}
+.workspace .preferences {
+  width: min(900px, 100%);
+  margin-inline: auto;
+}
+.workspace .preferences .aSettings {
+  display: block;
+  height: auto;
+}
+.workspace .preferences .aPad {
+  padding: 22px 30px;
+}
+.workspace .preferences .aToggle {
+  min-height: 62px;
+}
+.workspace .aStage,
+.workspace .aReports,
+.workspace .aOverview,
+.workspace .aCompare,
+.workspace .aIncidents {
+  min-height: 0;
+}
+.atlas .cc:has(> .dashboardScroll) {
+  height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.atlas .dashboardScroll {
+  margin-inline: calc(-1 * var(--gap));
+  padding-inline: var(--gap);
+  overflow: auto;
+  min-height: 0;
+  flex: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media (max-width: 1160px) {
+  .atlas .ccNav {
+    gap: 4px;
+    padding: 0 8px;
+  }
+  .atlas .ccNav b {
+    font-size: 18px;
+    width: 155px;
+  }
+  .atlas .ccNav button {
+    width: 98px;
+    font-size: 13px;
+  }
+  .atlas .ccNav button:first-of-type {
+    width: 134px;
+  }
+  .atlas .ccNav .allViews {
+    width: 64px;
+  }
+  .atlas .ccNav time {
+    width: 96px;
+    font-size: 12px;
+  }
+  .atlas .ccNav b svg {
+    width: 38px;
+  }
+  .workspace .sectionNav {
+    gap: 12px;
+    padding: 0 6px;
+  }
+  .workspace .sectionNav button {
+    font-size: 13px;
+  }
+}
+@media (max-width: 960px) {
+  .atlas .ccNav time {
+    display: none;
+  }
+  .atlas .ccNav b {
+    width: 116px;
+    font-size: 16px;
+    gap: 5px;
+  }
+  .atlas .ccNav b svg {
+    width: 28px;
+  }
+  .atlas .ccNav button {
+    width: 82px;
+    padding: 0 3px;
+    font-size: 12px;
+  }
+  .atlas .ccNav button:first-of-type {
+    width: 118px;
+  }
+  .atlas .ccNav button[title] {
+    width: 80px;
+    font-size: 11px;
+  }
+  .atlas .ccNav button[aria-label]:not(.allViews) {
+    width: 26px;
+  }
+  .atlas .ccNav .allViews {
+    width: 52px;
+  }
+  .workspace.aBody {
+    display: flex;
+    gap: 8px;
+    overflow-y: auto;
+    padding-bottom: 8px;
+  }
+  .workspace.aBody > * {
+    margin: 0;
+  }
+  .workspace .sectionNav {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    gap: 6px;
+  }
+  .workspace .sectionNav button {
+    font-size: 12px;
+    padding: 0 2px;
+  }
+  .workspace .aBar {
+    gap: 8px;
+  }
+  .workspace .aBar h2 {
+    font-size: 16px;
+  }
+  .workspace .aBar > small {
+    font-size: 11px;
+  }
+  .workspace .aBar button {
+    padding: 5px 9px;
+    font-size: 12px;
+  }
+  .workspace .aStage,
+  .workspace .aOverview,
+  .workspace .aIncidents,
+  .workspace .aCompare,
+  .workspace .aReports,
+  .workspace .preferences {
+    display: block;
+    flex: none;
+    max-height: none;
+  }
+  .workspace .aPanel {
+    max-height: none;
+  }
+  .workspace .aPanel.aMain {
+    max-height: 74vh;
+  }
+  .workspace .aTabs {
+    flex-wrap: wrap;
+  }
+  .workspace .aStage .aPanel {
+    margin-bottom: 8px;
+  }
+  .workspace .aDirectory {
+    overflow: visible;
+  }
+  .atlas .aDirectory {
+    flex: none;
+  }
+  .atlas .aBody:has(.aDirectory) .aBar {
+    height: auto;
+    flex-wrap: wrap;
+  }
+}
+
+.comparisonTools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: none;
+  flex-wrap: wrap;
+}
+.comparisonTools .aTabs {
+  flex: 1;
+}
+.workspace .aBar > small {
+  white-space: nowrap;
+}
+
+.workspace .aIncidents > .aPanel:only-child {
+  grid-column: 1/-1;
+}
+.workspace .rowDetail {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+  margin-top: 3px;
+}
+.workspace .aReports {
+  grid-template-columns: minmax(0, 1.14fr) minmax(0, 1fr);
+}
+.workspace .coverage .aTable :is(th, td) {
+  padding-inline: 6px;
+  min-width: 0;
+}
+.workspace .coverage .aTable :is(th, td):last-child {
+  white-space: nowrap;
+  text-align: right;
+}
+.workspace .coverage .aTable :is(th, td):first-child {
+  width: 44%;
+}
+
+.atlas .cc button.triage {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  background: var(--tint);
+  color: var(--ink);
+  font-size: 13px;
+}
+.atlas .triage strong {
+  color: var(--accent);
+}
+.atlas :is(button, input, select, summary, tr[tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.atlas .cc .ccBadge:not(.hot) {
+  background: var(--tint);
+  color: var(--ink);
+}
+.atlas .cc button.triage {
+  padding-inline: 14px;
+}
+
+/* Keep native scrolling and use the same thumb in nested panels and dialogs. */
+html:has(.atlas),
+.atlas,
+.atlas * {
+  scrollbar-color: auto;
+  scrollbar-width: auto;
+}
+.atlas {
+  --scroll-thumb: #53607b;
+  --scroll-hover: #8393b5;
+}
+.atlas.light {
+  --scroll-thumb: #99a6bd;
+  --scroll-hover: #637495;
+}
+html:has(.atlas)::-webkit-scrollbar,
+.atlas ::-webkit-scrollbar,
+.atlas::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+html:has(.atlas)::-webkit-scrollbar-thumb,
+.atlas ::-webkit-scrollbar-thumb,
+.atlas::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb, #687894);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  min-height: 30px;
+}
+.atlas ::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scroll-hover);
+}
+.atlas ::-webkit-scrollbar-corner,
+.atlas ::-webkit-scrollbar-track {
+  background: transparent;
+}
+.atlas .cc :is(.aPanel, .aTable, .sectionNav, .aBody, .ccPane, .ccMap *) {
+  scrollbar-color: auto;
+  scrollbar-width: auto;
+}
+.atlas .workspace .aTable :is(th, td) {
+  line-height: 1.45;
+  overflow-wrap: break-word;
+  word-break: normal;
+  padding-inline: 9px;
+  vertical-align: middle;
+}
+.atlas .workspace .aTable :is(th, button) {
+  white-space: nowrap;
+}
+.atlas .workspace .aTable button {
+  gap: 5px;
+  line-height: 1.4;
+}
+.atlas .workspace .aTable button svg {
+  flex: none;
+}
+.atlas .workspace .aHead {
+  gap: 12px;
+  line-height: 1.35;
+  min-height: 48px;
+  height: auto;
+  padding-block: 8px;
+  flex-wrap: wrap;
+}
+.atlas .workspace .aNote {
+  align-items: flex-start;
+  line-height: 1.5;
+}
+.atlas .workspace .aNote svg {
+  flex: none;
+  margin-top: 2px;
+}
+.atlas .workspace .aNote > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.atlas .workspace .aPad > .aFlex {
+  row-gap: 8px;
+}
+.atlas .ccTitle > div:first-child {
+  min-width: 0;
+}
+.atlas .ccTitle button {
+  flex-shrink: 0;
+}
+.atlas .ccMeta > span {
+  white-space: nowrap;
+}
+@media (max-width: 1100px) {
+  .atlas .workspace .aTable {
+    margin-inline: 12px;
+  }
+  .atlas .workspace .aTable :is(th, td) {
+    padding-inline: 6px;
+    min-width: 0;
+  }
+  .atlas .workspace .aTable td {
+    font-size: 12.5px;
+  }
+  .atlas .workspace .aHead,
+  .atlas .workspace .aPanel > :is(.aFlex, .aTabs, form) {
+    padding-inline: 14px;
+  }
+}
+@media (max-width: 960px) {
+  .atlas
+    .workspace
+    :is(.aStage, .aReports, .aCompare, .aIncidents, .aOverview, .preferences)
+    > .aPanel {
+    margin: 0 0 12px;
+  }
+  .atlas .workspace .aBar {
+    flex: none;
+    min-height: 42px;
+    height: auto;
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .atlas .workspace .aBar h2 {
+    max-width: 100%;
+  }
+}
+@media (forced-colors: active) {
+  .atlas ::-webkit-scrollbar-thumb {
+    background-color: ButtonText;
+  }
+}
+
+/* Diagnostic evidence and comparison use the workspace's panel rhythm. */
+.workspace .evidenceCounts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  padding: 10px 18px;
+  font-size: 13px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+}
+.workspace .evidenceCounts b {
+  color: var(--ink);
+  margin-left: 4px;
+}
+.workspace .aCompare .aPad {
+  padding: 10px 18px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.workspace .aCompare .aPad b {
+  color: var(--ink);
+}
+.workspace .aCompare .meter {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.workspace .aCompare .meter i {
+  min-width: 28px;
+}
+.workspace .aCompare .aHead {
+  overflow-wrap: anywhere;
+}
+.workspace dialog {
+  max-width: calc(100vw - 28px);
+  max-height: calc(100dvh - 32px);
+  scroll-padding-top: 62px;
+  overscroll-behavior: contain;
+}
+.workspace dialog > .aHead {
+  background: var(--band);
+  isolation: isolate;
+}
+.workspace .aTable {
+  scroll-padding-block: 40px 8px;
+}
+.workspace .aTable thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  z-index: 1;
+}
+.workspace .aPanel {
+  scroll-padding-block: 8px;
+}
+.workspace .aFeedback:not(:empty) {
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+@media (max-width: 960px) {
+  .atlas .workspace .aCompare {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    gap: 10px;
+  }
+  .atlas .workspace .aCompare > .aPanel {
+    margin: 0;
+    grid-column: auto;
+  }
+  .atlas .workspace .aCompare > .aPanel:last-child {
+    grid-column: 1/-1;
+  }
+  .atlas .workspace .aCompare .aHead {
+    font-size: 15px;
+    gap: 6px;
+  }
+  .atlas .workspace .aCompare .aTable td {
+    height: auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .workspace .aCompare .meter {
+    gap: 5px;
+  }
+  .workspace .aCompare .meter i {
+    min-width: 12px;
+  }
+  .workspace.aBody {
+    scroll-padding-top: 54px;
+  }
+}
+@media (max-width: 620px) {
+  .atlas .workspace .aCompare {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Shift workflow */
+.atlas .cc.work {
+  padding-inline: 0;
+}
+.atlas .cc.work > .ccNav,
+.atlas .cc.work > .ccMeta {
+  margin-inline: 0;
+}
+.atlas .workspace > :not(.sectionNav, dialog) {
+  margin-inline: var(--gap);
+}
+.atlas .workspace .sectionNav {
+  border-top: 0;
+  padding-inline: var(--gap);
+}
+.atlas .workspace .aPanel > :is(.aHead, .aTabs),
+.atlas .ccPane:not(.ccMap) > .ccTitle {
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  background: var(--band);
+}
+.atlas .workspace .aPanel .aTable {
+  overflow: visible;
+}
+.atlas .workspace .aTable table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.atlas .workspace .aTable thead th {
+  top: var(--pinned, 0px);
+  background: var(--surface);
+  z-index: 3;
+}
+.atlas .workspace .aTable tr {
+  scroll-margin-top: calc(var(--pinned, 0px) + 38px);
+}
+.atlas .workspace .aTable tr:not([tabindex]) {
+  background: transparent;
+}
+.atlas .workspace .aOverview {
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+}
+.atlas .workspace .aOverview .aHead {
+  min-height: 46px;
+  padding-block: 7px;
+}
+.atlas .workspace .firstByte {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 98px;
+  font-variant-numeric: tabular-nums;
+}
+.atlas .firstByte b {
+  font-weight: 550;
+  white-space: nowrap;
+  min-width: 76px;
+  text-align: right;
+}
+.atlas .firstByte > span {
+  display: block;
+  flex: 1;
+  min-width: 32px;
+  background: var(--line);
+  height: 6px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.atlas .firstByte i {
+  display: block;
+  background: var(--accent);
+  height: 100%;
+  border-radius: 4px;
+}
+.atlas .scopeToggle {
+  display: flex;
+  gap: 8px;
+  padding: 8px 18px;
+}
+.atlas .cc .ccMap.expandedMap {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border-radius: 0;
+  resize: none;
+  background: var(--surface);
+}
+.atlas .ccScroll {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  overscroll-behavior: contain;
+}
+.atlas .ccScroll:active {
+  cursor: grabbing;
+}
+.atlas .ccScroll:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.atlas .cc .ccMap .ccTitle {
+  gap: 6px;
+  flex-wrap: wrap;
+  height: auto;
+}
+.atlas .cc .ccMap .ccTitle button {
+  margin: 0;
+}
+.atlas .cc .ccMap .ccTitle button svg {
+  width: 16px;
+  height: 16px;
+}
+.atlas .cc .inspector .ccTitle {
+  gap: 7px;
+  flex-wrap: wrap;
+  height: auto;
+}
+.atlas .cc .inspector .ccTitle > div {
+  flex: 1;
+  min-width: 104px;
+}
+.atlas .cc .inspector .ccTitle .ccBadge {
+  margin: 0;
+}
+.atlas .cc .inspector .ccTitle :is(.ccRun, .newCheck) {
+  font-size: 13px;
+  white-space: nowrap;
+  width: auto;
+  margin: 0;
+  padding: 7px 12px;
+}
+.atlas .cc button.newCheck {
+  background: var(--control);
+  color: var(--ink);
+  border: 1px solid var(--edge);
+}
+.atlas .checkDialog {
+  width: min(680px, 94vw);
+  max-height: 90dvh;
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--edge);
+  padding: 0 20px 20px;
+  margin: auto;
+  overflow: auto;
+}
+.atlas .checkDialog::backdrop {
+  background: #060918b8;
+}
+.atlas .checkDialog .aHead {
+  margin: 0 -20px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--band);
+}
+.atlas .checkDialog .aHead h2 {
+  font-size: 19px;
+}
+.atlas .checkDialog .aHead button {
+  background: var(--control);
+  color: var(--ink);
+}
+.atlas .checkDialog .launcher {
+  padding: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+.atlas .checkDialog form {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.atlas .checkDialog .hostField {
+  flex: 1 1 230px;
+}
+.atlas .urlScope,
+.atlas .checkDialog p {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.atlas .checkError {
+  position: fixed;
+  bottom: 16px;
+  left: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 12px;
+  z-index: 8;
+}
+@media (max-width: 960px) {
+  .atlas .workspace .aBar:has(.aFlex) {
+    height: auto;
+    flex-wrap: wrap;
+  }
+  .atlas .workspace .aBar .aFlex {
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .atlas .workspace .sectionNav {
+    padding-inline: 10px;
+  }
+  .atlas .workspace > :not(.sectionNav, dialog) {
+    margin-inline: 10px;
+  }
+  .atlas .workspace .aOverview .aPanel {
+    max-height: 58vh;
+  }
+}
+
+.atlas .cc.dialogTheme {
+  display: contents;
+}
+.atlas .checkDialog .launcher .primary {
+  background: var(--primary);
+  color: white;
+}
+.atlas .checkDialog .launcher :is(input, select) {
+  color: var(--ink);
+}
+.atlas .checkDialog .launcher select {
+  background: var(--field);
+}
+.atlas .checkDialog .launcher .hostField input {
+  background: transparent;
+}
+.atlas .checkDialog .launcher .verifyBox {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.atlas .checkDialog .launcher .verifyBox input {
+  flex: none;
+  width: 16px;
+  margin: 2px 0;
+}
+.atlas .checkDialog .launcher .verifyBox span {
+  display: block;
+}
+.atlas .checkDialog .launcher .verifyBox small {
+  display: block;
+  margin-top: 4px;
+}
+.atlas .checkDialog [role="alert"] {
+  color: var(--warn);
+}
+.atlas .workspace .aOverview .aTable td {
+  vertical-align: middle;
+}
+.atlas .workspace .aPanel .aTable tr[aria-selected="true"] {
+  background: var(--tint);
+}
+.atlas .cc .ccMap.expandedMap .ccScroll {
+  min-height: 0;
+}
+.atlas .cc .ccScroll .ccCanvas {
+  margin: 0;
+}
+.atlas .cc .ccScroll .ccNode:first-of-type {
+  min-width: 0;
+}
+
+.atlas .workspace > :not(.sectionNav, dialog) {
+  max-width: calc(100% - 2 * var(--gap));
+  min-width: 0;
+}
+@media (max-width: 960px) {
+  .atlas .workspace > :not(.sectionNav, dialog) {
+    max-width: calc(100% - 20px);
+  }
+}
+.atlas .ccPane > .monitorHeading {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--surface);
+}
+
+/* Keep the native scrollbar hit area, starting below fixed labels. */
+.atlas .cc * {
+  --rail-start: 0px;
+  --rail-row: 0px;
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+}
+.atlas .cc ::-webkit-scrollbar-track:vertical {
+  margin-top: calc(var(--rail-start, 0px) + var(--rail-row, 0px) + 4px);
+  margin-bottom: 5px;
+}
+.atlas .cc ::-webkit-scrollbar-track:horizontal {
+  margin-inline: 5px;
+}
+.atlas .cc ::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, var(--ink) 32%, transparent);
+}
+.atlas .cc ::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scroll-hover);
+}
+.atlas .cc ::-webkit-scrollbar-thumb:active {
+  background-color: var(--ink);
+}
+.atlas .cc .ccScroll {
+  overscroll-behavior: contain;
+}

@@ -1,0 +1,36 @@
+{
+  "name": "prototype",
+  "private": true,
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node smoke.cjs",
+    "build": "tsc && node build.cjs",
+    "live": "tsc && node live.cjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "@types/d3-geo": "^3.1.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/topojson-client": "^3.1.5",
+    "@types/tz-lookup": "^6.1.2",
+    "d3-geo": "^3.1.2",
+    "esbuild": "^0.28.2",
+    "flag-icons": "^7.8.0",
+    "lucide-react": "^1.93.0",
+    "playwright-core": "^1.66.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "simple-icons": "^16.41.0",
+    "topojson-client": "^3.1.0",
+    "typescript": "^7.0.2",
+    "tz-lookup": "^6.1.25",
+    "world-atlas": "^2.0.2"
+  }
+}

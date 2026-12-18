@@ -1,0 +1,1 @@
+Operators move between saved checks, DNS and Web responses. Keep categories stationary and show one toolbar for the selected run. Preserve filters on return. Use Atlas 2 and 18 as visual samples. Verify the same click positions and reading order at laptop and desktop widths.

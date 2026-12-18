@@ -1,0 +1,25 @@
+.identityPanel{container-type:inline-size;overflow-wrap:anywhere}
+.identityPanel h2,.identityPanel .idWarn{display:flex;align-items:center;gap:8px}
+.identityPanel h2{margin-bottom:12px}
+.identityPanel h2 svg,.identityPanel summary{color:var(--cyan)}
+.identityPanel .idWarn{color:var(--amber)}
+.identityPanel .idGood{color:var(--green)}
+.identityLead{line-height:1.6;font-size:13px}
+.identityFacts,.certRow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
+.identityFacts>div{padding:13px;background:var(--side);border:1px solid var(--border);border-radius:9px}
+.certRow{grid-template-columns:1.15fr 1fr .85fr;padding:15px 0 0;border-top:1px solid var(--border);font-size:13px}
+.identityFacts b,.certRow b{display:block;margin:6px 0;font-size:15px}
+.identityPanel small{display:block;line-height:1.5}
+.identityPanel details{margin-top:14px;grid-column:1/-1;font-size:13px}
+.identityPanel summary{cursor:pointer;font-weight:550}
+.identityPanel details[open] summary{margin-bottom:10px}
+.certRow details{margin:0}
+.certRow p{grid-column:1/-1}
+.certRow dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px 20px;line-height:1.5;background:var(--side);padding:14px;border-radius:8px;margin:0}
+.certRow dt{color:var(--muted)}
+.certRow dd{margin:0}
+.live .identityPanel table{min-width:645px;margin-top:12px;table-layout:fixed}
+.live .identityPanel th,.live .identityPanel td{font-size:12px;padding:11px 8px;white-space:normal;overflow-wrap:anywhere}
+.identityPanel th:nth-child(4),.identityPanel th:nth-child(5){width:11%}
+.live .identityPanel th:last-child{width:30%}
+@container(max-width:730px){.identityFacts{grid-template-columns:repeat(2,minmax(0,1fr))}.certRow b{font-size:13px}}
