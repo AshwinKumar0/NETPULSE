@@ -3,26 +3,53 @@
 import ctypes
 import json
 import msvcrt
+import re
 import secrets
 import socket
+import sqlite3
 import sys
 import tempfile
 import threading
 import time
 import traceback
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
 import uvicorn
 import webview
 
+from netpulse import supportlog
 from netpulse.api import application
 from netpulse.noc import management
 from netpulse.path_report import escalation
 
 
+def export_key_valid(key):
+    """Accept only the management pseudo-key or a run-id shaped key."""
+    return isinstance(key, str) and (
+        key == "management"
+        or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]*", key) is not None
+    )
+
+
+def write_export(path, text):
+    """Write an export via a same-directory temp file, then replace."""
+    path = Path(path)
+    tmp = path.with_name(path.name + ".tmp-" + secrets.token_hex(4))
+    try:
+        tmp.write_text(text, encoding="utf8")
+        tmp.replace(path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
 def launch(folder, hidden_test=None, *, monitoring=True):
     folder.mkdir(parents=True, exist_ok=True)
+    try:
+        supportlog.configure(folder)
+    except Exception:  # noqa: BLE001 - logging must never block startup
+        pass
     with (folder / "session.lockfile").open("a+b") as lock, socket.socket() as sock:
         try:
             msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
@@ -101,17 +128,12 @@ def launch(folder, hidden_test=None, *, monitoring=True):
 
             class Bridge:
                 def save_report(self, key, session, support=False):
-                    if (
-                        session != token
-                        or not isinstance(key, str)
-                        or not key.isalnum()
-                        and not key.replace("-", "").isalnum()
-                    ):
+                    if session != token or not export_key_valid(key):
                         raise ValueError("Invalid export request")
                     req = urllib.request.Request(
                         f"{origin}/api/v1/management"
                         if key == "management"
-                        else f"{origin}/api/v1/runs/{key}/report",
+                        else f"{origin}/api/v1/runs/{urllib.parse.quote(key, safe='')}/report",
                         headers={"x-netpulse": token},
                     )
                     with urllib.request.build_opener(
@@ -137,13 +159,13 @@ def launch(folder, hidden_test=None, *, monitoring=True):
                     path = Path(files if isinstance(files, str) else files[0])
                     if path.suffix.lower() != "." + ext:
                         raise ValueError("Select a ." + ext + " file")
-                    path.write_text(
+                    write_export(
+                        path,
                         management(data)
                         if key == "management"
                         else escalation(data)
                         if support
                         else json.dumps(data, indent=2),
-                        encoding="utf8",
                     )
                     return True
 
@@ -305,7 +327,18 @@ if __name__ == "__main__":
             verify(live="--live-test" in sys.argv)
         else:
             launch(base / "data")
-    except (OSError, RuntimeError, ImportError, webview.errors.WebViewException) as exc:
+    except (
+        OSError,
+        RuntimeError,
+        ImportError,
+        sqlite3.Error,
+        webview.errors.WebViewException,
+    ) as exc:
+        try:
+            supportlog.configure(base / "data")
+            supportlog.event("error", "startup_failed", error=type(exc).__name__)
+        except Exception:  # noqa: BLE001
+            pass
         if "--self-test" in sys.argv or "--live-test" in sys.argv:
             (base / "self-test.log").write_text(traceback.format_exc(), encoding="utf8")
             sys.exit(1)

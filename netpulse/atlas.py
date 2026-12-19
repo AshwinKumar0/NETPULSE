@@ -184,6 +184,7 @@ def refresh(folder, kind):
     if not expected:
         raise ValueError("No published checksum")
     limit = 300_000_000 if kind == "city" else 50_000_000
+    started = time.monotonic()
     with tempfile.TemporaryDirectory(dir=folder) as tmp:
         dest = Path(tmp) / f"{kind}.mmdb"
         digest = hashlib.sha1(usedforsecurity=False)
@@ -193,6 +194,10 @@ def refresh(folder, kind):
             dest.open("xb") as file,
         ):
             while block := stream.read(256 * 1024):
+                # Overall deadline: a trickling server must not hold the
+                # refresh lock (and the daemon thread) indefinitely.
+                if time.monotonic() - started > 180:
+                    raise ValueError("Database download timed out")
                 limit -= len(block)
                 if limit < 0:
                     raise ValueError("Database too large")

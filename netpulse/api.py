@@ -12,8 +12,9 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from . import supportlog
 from .atlas import update_if_due
-from .database import MODES, open_database
+from .database import MODES, now, open_database
 from .probes import context, host_name, measure
 from .routing import verify
 from .watch import Watch
@@ -53,15 +54,23 @@ def application(path, origin, token, probe=measure, *, monitoring=False, notify=
     @asynccontextmanager
     async def lifespan(app):
         nonlocal shutting_down
+        supportlog.configure(path.parent)
         with open_database(path) as store:
             app.state.store = store
             watch = Watch(path.with_name("monitoring.sqlite"), monitoring, notify)
             app.state.watch = watch
+            supportlog.event(
+                "info",
+                "application_started",
+                monitoring=monitoring,
+                monitor_recovered=watch.recovered,
+            )
             runner = asyncio.create_task(watch.run())
             try:
                 yield
             finally:
                 shutting_down = True
+                supportlog.event("info", "application_stopping")
                 runner.cancel()
                 await asyncio.gather(runner, return_exceptions=True)
                 watch.db.close()
@@ -105,6 +114,7 @@ def application(path, origin, token, probe=measure, *, monitoring=False, notify=
 
     @app.exception_handler(sqlite3.Error)
     async def db_error(request, exc):
+        supportlog.event("error", "database_error", error=type(exc).__name__)
         return error(
             500, "database", "Storage failed. Check free space and restart NetPulse."
         )
@@ -126,12 +136,17 @@ def application(path, origin, token, probe=measure, *, monitoring=False, notify=
 
     @app.post("/api/v1/appearance")
     async def write_appearance(settings: Appearance):
-        tmp = appearance.with_suffix(".tmp")
+        # Unique temp name: concurrent writes must not share one path.
+        tmp = appearance.with_name(
+            appearance.name + ".tmp-" + secrets.token_hex(4)
+        )
         try:
             tmp.write_text(settings.model_dump_json(), encoding="utf8")
             tmp.replace(appearance)
         except OSError:
             return error(500, "preferences", "Unable to save display preferences.")
+        finally:
+            tmp.unlink(missing_ok=True)
         return {"ok": True}
 
     @app.get("/api/v1/monitor")
@@ -159,6 +174,32 @@ def application(path, origin, token, probe=measure, *, monitoring=False, notify=
         app.state.watch.change(paused=paused)
         return {"paused": paused}
 
+    @app.get("/api/v1/retention/preview")
+    async def retention_preview(days: int = 90):
+        if not 1 <= days <= 3650:
+            return error(422, "range", "Choose a retention age from 1 to 3650 days.")
+        return app.state.store.retention_preview(now() - days * 86_400_000)
+
+    @app.post("/api/v1/retention/purge")
+    async def retention_purge(days: int = 90, confirm: bool = False):
+        if not 1 <= days <= 3650:
+            return error(422, "range", "Choose a retention age from 1 to 3650 days.")
+        if not confirm:
+            return error(
+                422,
+                "confirm",
+                "Preview the affected runs first, then repeat with confirm=true.",
+            )
+        return app.state.store.purge_older_than(now() - days * 86_400_000)
+
+    @app.get("/api/v1/logs")
+    async def logs(lines: int = 100):
+        supportlog.event("info", "log_viewed", lines=lines)
+        return {
+            "level": supportlog.level_name(),
+            "lines": supportlog.tail(max(1, min(lines, 500))),
+        }
+
     @app.get("/api/v1/capabilities")
     async def caps():
         return context()
@@ -167,6 +208,7 @@ def application(path, origin, token, probe=measure, *, monitoring=False, notify=
         state, reason = "complete", None
         verification = None
         store = app.state.store
+        supportlog.event("info", "run_started", run_id=key, mode=ctx["mode"])
         try:
             async with asyncio.timeout(MODES[ctx["mode"]]["total_timeout_s"]):
                 await probe(name, ctx, partial(store.append, key))
@@ -180,7 +222,26 @@ def application(path, origin, token, probe=measure, *, monitoring=False, notify=
         except Exception as exc:  # noqa: BLE001 - finalize failed adapter runs without leaking details
             state, reason = "failed", type(exc).__name__
         app.state.verifying = None
-        store.finish(key, state, reason, verification)
+        try:
+            store.finish(key, state, reason, verification)
+        except Exception as finish_exc:  # noqa: BLE001
+            # Never strand the run in "running" because finalization failed:
+            # fall back to a minimal terminal update, and only propagate if
+            # even that fails (lookup() then reports the storage error).
+            supportlog.event(
+                "error",
+                "run_finalize_failed",
+                run_id=key,
+                error=type(finish_exc).__name__,
+            )
+            try:
+                store.fail(key, f"Finalization failed ({type(finish_exc).__name__})")
+            except Exception:
+                raise finish_exc
+            state, reason = "failed", "Finalization failed"
+        supportlog.event(
+            "info", "run_finished", run_id=key, mode=ctx["mode"], state=state
+        )
         if probe is measure and state == "complete":
             threading.Thread(
                 target=update_if_due, args=(store.folder,), daemon=True
@@ -211,12 +272,22 @@ def application(path, origin, token, probe=measure, *, monitoring=False, notify=
             check_local=probe is measure,
         )
         watch = app.state.watch
+        # Create the run first: if creating it fails, monitored targets are
+        # untouched. If the target change is then rejected, the just-created
+        # run is terminally failed instead of stranded in "running".
+        key = app.state.store.create(name, ctx)
         if not plan.keep_targets:
             try:
                 watch.change(host=name, reference=reference)
             except ValueError as exc:
+                app.state.store.fail(key, "Target change rejected")
                 return error(422, "target", str(exc))
-        key = app.state.store.create(name, ctx)
+            except Exception:
+                try:
+                    app.state.store.fail(key, "Target change failed")
+                except Exception:
+                    pass
+                raise
         watch.change(busy=True)
         task = asyncio.create_task(collect(key, name, ctx))
         task.add_done_callback(

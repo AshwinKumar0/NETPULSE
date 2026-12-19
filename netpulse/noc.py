@@ -1,6 +1,7 @@
 """Summaries of measured checks, never an estimate of unobserved uptime."""
 
 import json
+import sqlite3
 from datetime import datetime
 from html import escape
 from statistics import median
@@ -121,25 +122,35 @@ def dashboard(db, hosts, stamp, paused):
     recurring = []
     events = []
     for host in hosts:
-        for label, total, latest in db.execute(
-            """
-            SELECT json_extract(data,'$.event'),count(*),max(ts)
-            FROM samples WHERE host=? AND ts BETWEEN ? AND ?
-              AND json_extract(data,'$.event')=json_extract(data,'$.active')
-            GROUP BY json_extract(data,'$.event') HAVING count(*)>=2
-            """,
-            (host, stamp - 7 * DAY, stamp),
-        ):
+        try:
+            recurring_rows = db.execute(
+                """
+                SELECT json_extract(data,'$.event'),count(*),max(ts)
+                FROM samples WHERE host=? AND ts BETWEEN ? AND ?
+                  AND json_extract(data,'$.event')=json_extract(data,'$.active')
+                GROUP BY json_extract(data,'$.event') HAVING count(*)>=2
+                """,
+                (host, stamp - 7 * DAY, stamp),
+            ).fetchall()
+        except sqlite3.Error:
+            # A malformed sample row must not brick the dashboard; the
+            # per-host rows below skip unreadable samples individually.
+            recurring_rows = []
+        for label, total, latest in recurring_rows:
             recurring.append(
                 {"host": host, "issue": label, "count": total, "last": latest}
             )
-        rows = [
-            json.loads(r[0])
-            for r in db.execute(
-                "SELECT data FROM samples WHERE host=? AND ts BETWEEN ? AND ? ORDER BY ts",
-                (host, stamp - DAY, stamp),
-            )
-        ]
+        rows = []
+        for r in db.execute(
+            "SELECT data FROM samples WHERE host=? AND ts BETWEEN ? AND ? ORDER BY ts",
+            (host, stamp - DAY, stamp),
+        ):
+            try:
+                value = json.loads(r[0])
+            except (ValueError, TypeError):
+                continue
+            if isinstance(value, dict) and isinstance(value.get("ts"), (int, float)):
+                rows.append(value)
         site = summarize(host, rows, stamp, paused)
         for r in [x for x in rows if x.get("event")][-30:] + rows[-1:]:
             if (

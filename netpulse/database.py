@@ -1,7 +1,7 @@
 import json
 import sqlite3
 import time
-from contextlib import closing, contextmanager
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 from uuid import uuid4
@@ -51,8 +51,10 @@ def uid():
 @contextmanager
 def open_database(path: Path):
     path.parent.mkdir(parents=True, exist_ok=True)
-    with closing(sqlite3.connect(path)) as db:
+    db = sqlite3.connect(path, timeout=5)
+    try:
         db.row_factory = sqlite3.Row
+        db.execute("PRAGMA busy_timeout=5000")
         db.execute("PRAGMA foreign_keys=ON")
         version = db.execute("PRAGMA user_version").fetchone()[0]
         if version == 0 and not db.execute("SELECT 1 FROM sqlite_master").fetchone():
@@ -84,17 +86,112 @@ def open_database(path: Path):
                     "INSERT OR IGNORE INTO profile_revision VALUES(?,?,1,?,?)",
                     (mode + "-v1", mode, now(), json.dumps(MODES[mode])),
                 )
+    except sqlite3.Error as exc:
+        # A damaged or locked store must fail with an actionable message and
+        # must never be silently replaced with an empty database. The file
+        # itself is left untouched for backup/restore by the operator.
+        db.close()
+        raise RuntimeError(
+            f"History database at {path} is damaged or locked "
+            f"({type(exc).__name__}). It was not modified. Close NetPulse, "
+            "restore the data folder from backup or move the damaged file "
+            "aside, then restart."
+        ) from exc
+    try:
         yield Store(db)
+    finally:
+        db.close()
 
 
 class Store:
     def __init__(self, db):
         self.db = db
-        self.folder = (
-            Path(db.execute("PRAGMA database_list").fetchone()[2]).resolve().parent
-            / "atlas"
-        )
+        listed = db.execute("PRAGMA database_list").fetchone()[2]
+        self.path = Path(listed).resolve() if listed else None
+        self.folder = (self.path.parent if self.path else Path(".")) / "atlas"
         self.probe = db.execute("SELECT id FROM probe LIMIT 1").fetchone()[0]
+
+    def fail(self, key, reason):
+        """Terminal-state a still-running run whose finalization failed.
+
+        Used only when finish() itself could not complete; the schema
+        trigger permits updating a running row, and a closed row is left
+        untouched, so this can never rewrite a completed verdict.
+        """
+        with self.db:
+            self.db.execute(
+                """UPDATE run SET state='failed',ended_ms=max(?,started_ms),
+                          end_reason=? WHERE id=? AND state='running'""",
+                (now(), reason, key),
+            )
+
+    def retention_preview(self, cutoff_ms):
+        """Count finalized runs a retention cutoff would remove. Read-only."""
+        runs = self.db.execute(
+            "SELECT count(*) FROM run WHERE started_ms<? AND state<>'running'",
+            (cutoff_ms,),
+        ).fetchone()[0]
+        observations = self.db.execute(
+            """SELECT count(*) FROM observation o JOIN run r ON r.id=o.run_id
+               WHERE r.started_ms<? AND r.state<>'running'""",
+            (cutoff_ms,),
+        ).fetchone()[0]
+        findings = self.db.execute(
+            """SELECT count(*) FROM finding f JOIN run r ON r.id=f.run_id
+               WHERE r.started_ms<? AND r.state<>'running'""",
+            (cutoff_ms,),
+        ).fetchone()[0]
+        total = self.db.execute("SELECT count(*) FROM run").fetchone()[0]
+        return {
+            "cutoff_ms": cutoff_ms,
+            "runs": runs,
+            "observations": observations,
+            "findings": findings,
+            "total_runs": total,
+        }
+
+    def purge_older_than(self, cutoff_ms):
+        """Back up, verify the backup, then delete finalized old runs.
+
+        The backup is a consistent SQLite copy written next to the history
+        database and verified (quick_check + schema version) before any row
+        is deleted. Running runs are never eligible; the schema trigger
+        also aborts deleting them. Returns preview counts plus the backup
+        filename and number purged.
+        """
+        if self.path is None:
+            raise ValueError("Retention requires an on-disk history database.")
+        preview = self.retention_preview(cutoff_ms)
+        if not preview["runs"]:
+            return {**preview, "purged": 0, "backup": None}
+        stamp = datetime.now().astimezone().strftime("%Y%m%d-%H%M%S")
+        backup = self.path.with_name(f"history-backup-{stamp}.sqlite")
+        counter = 2
+        while backup.exists():
+            backup = self.path.with_name(f"history-backup-{stamp}-{counter}.sqlite")
+            counter += 1
+        self.db.commit()
+        dest = sqlite3.connect(backup)
+        try:
+            with dest:
+                self.db.backup(dest)
+        finally:
+            dest.close()
+        check = sqlite3.connect(f"file:{backup}?mode=ro", uri=True)
+        try:
+            ok = check.execute("PRAGMA quick_check").fetchone()[0] == "ok"
+            version = check.execute("PRAGMA user_version").fetchone()[0]
+        finally:
+            check.close()
+        if not ok or version != 1:
+            backup.unlink(missing_ok=True)
+            raise RuntimeError("Backup verification failed; nothing was deleted.")
+        with self.db:
+            cursor = self.db.execute(
+                "DELETE FROM run WHERE started_ms<? AND state<>'running'",
+                (cutoff_ms,),
+            )
+        return {**preview, "purged": cursor.rowcount, "backup": backup.name}
 
     def create(self, hostname, context):
         mode = context.get("mode", "quick")

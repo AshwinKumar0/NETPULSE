@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 from statistics import median
 
-from . import investigation, noc, probes
+from . import investigation, noc, probes, supportlog
 from .database import now
 
 MINUTE = 60_000
@@ -233,6 +233,66 @@ def decide(p, history):
     p["event"] = issue or f"Recovered · {active}"
 
 
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS config(host TEXT,paused INTEGER);
+INSERT INTO config SELECT 'example.com',0 WHERE NOT EXISTS(SELECT 1 FROM config);
+CREATE TABLE IF NOT EXISTS fleet(host TEXT PRIMARY KEY, kind TEXT);
+CREATE TABLE IF NOT EXISTS preferences(notify INTEGER);
+INSERT INTO fleet SELECT 'example.org','reference' WHERE NOT EXISTS(SELECT 1 FROM preferences) AND EXISTS(SELECT 1 FROM config WHERE host='example.com');
+INSERT INTO preferences(notify) SELECT 1 WHERE NOT EXISTS(SELECT 1 FROM preferences);
+CREATE TABLE IF NOT EXISTS samples(host TEXT,ts INTEGER,data TEXT,PRIMARY KEY(host,ts));
+CREATE INDEX IF NOT EXISTS age ON samples(ts);
+"""
+
+
+def _loads(data):
+    """Monitoring samples are a disposable cache: skip unreadable rows."""
+    try:
+        value = json.loads(data)
+    except (ValueError, TypeError):
+        return None
+    return value if isinstance(value, dict) else None
+
+
+def _monitor_connect(path):
+    """Open the monitoring store, quarantining a damaged file by rename.
+
+    Monitoring samples are a seven-day cache, unlike history: a damaged
+    monitoring database must never brick the application. The damaged file
+    is preserved beside the original (never deleted) and a fresh store is
+    created; the caller surfaces `recovered` in the monitor view.
+    """
+    db = sqlite3.connect(path, timeout=5)
+    try:
+        db.execute("PRAGMA busy_timeout=5000")
+        db.executescript(_SCHEMA)
+        if db.execute("PRAGMA quick_check").fetchone()[0] != "ok":
+            raise sqlite3.DatabaseError("quick_check failed")
+        return db, False
+    except sqlite3.DatabaseError:
+        db.close()
+        if str(path) == ":memory:":
+            raise
+        target = Path(path)
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        quarantined = target.with_name(f"{target.name}.corrupt-{stamp}")
+        counter = 2
+        while quarantined.exists():
+            quarantined = target.with_name(f"{target.name}.corrupt-{stamp}-{counter}")
+            counter += 1
+        target.replace(quarantined)
+        for suffix in ("-wal", "-shm"):
+            sidecar = target.with_name(target.name + suffix)
+            if sidecar.exists():
+                sidecar.replace(
+                    target.with_name(quarantined.name + suffix)
+                )
+        db = sqlite3.connect(path, timeout=5)
+        db.execute("PRAGMA busy_timeout=5000")
+        db.executescript(_SCHEMA)
+        return db, True
+
+
 class Watch:
     def __init__(self, path, enabled=True, notify=None):
         self.output = (
@@ -241,36 +301,45 @@ class Watch:
             else None
         )
         self.report_error = False
-        self.db = sqlite3.connect(path)
-        self.db.executescript("""
-        CREATE TABLE IF NOT EXISTS config(host TEXT,paused INTEGER);
-        INSERT INTO config SELECT 'example.com',0 WHERE NOT EXISTS(SELECT 1 FROM config);
-        CREATE TABLE IF NOT EXISTS fleet(host TEXT PRIMARY KEY, kind TEXT);
-        CREATE TABLE IF NOT EXISTS preferences(notify INTEGER);
-        INSERT INTO fleet SELECT 'example.org','reference' WHERE NOT EXISTS(SELECT 1 FROM preferences) AND EXISTS(SELECT 1 FROM config WHERE host='example.com');
-        INSERT INTO preferences(notify) SELECT 1 WHERE NOT EXISTS(SELECT 1 FROM preferences);
-        CREATE TABLE IF NOT EXISTS samples(host TEXT,ts INTEGER,data TEXT,PRIMARY KEY(host,ts));
-        CREATE INDEX IF NOT EXISTS age ON samples(ts);
-        """)
+        self.db, self.recovered = _monitor_connect(path)
         with self.db:
             self.db.execute("DELETE FROM samples WHERE ts<?", (now() - WEEK,))
-        self.host, paused = self.db.execute("SELECT * FROM config").fetchone()
-        self.host = probes.host_name(self.host) if self.host else None
+        config = self.db.execute("SELECT host,paused FROM config").fetchone()
+        if config is None:
+            with self.db:
+                self.db.execute(
+                    "INSERT INTO config VALUES ('example.com',0)"
+                )
+            config = ("example.com", 0)
+        self.host, paused = config
+        try:
+            self.host = probes.host_name(self.host) if self.host else None
+        except ValueError:
+            self.host = None
         if "site_limit" not in {
             c[1] for c in self.db.execute("PRAGMA table_info(preferences)")
         }:
-            self.db.execute(
-                "ALTER TABLE preferences ADD COLUMN site_limit INTEGER NOT NULL DEFAULT 6"
-            )
-        self.site_limit = self.db.execute(
-            "SELECT site_limit FROM preferences"
-        ).fetchone()[0]
+            with self.db:
+                self.db.execute(
+                    "ALTER TABLE preferences ADD COLUMN site_limit INTEGER NOT NULL DEFAULT 6"
+                )
+        pref = self.db.execute(
+            "SELECT notify,site_limit FROM preferences"
+        ).fetchone()
+        if pref is None:
+            with self.db:
+                self.db.execute("INSERT INTO preferences VALUES (1,6)")
+            pref = (1, 6)
         self.paused = bool(paused)
         self.enabled = enabled
         self.notify = notify
-        self.notifications = bool(
-            self.db.execute("SELECT notify FROM preferences").fetchone()[0]
-        )
+        self.site_limit = pref[1] if pref[1] and 2 <= pref[1] <= 32 else 6
+        if self.site_limit != pref[1]:
+            with self.db:
+                self.db.execute(
+                    "UPDATE preferences SET site_limit=?", (self.site_limit,)
+                )
+        self.notifications = bool(pref[0])
         self.notify_error = False
         self.snapshot = None
         self.job = None
@@ -399,11 +468,15 @@ class Watch:
         stamp = now()
         p["ts"] = stamp
         history = [
-            json.loads(r[0])
-            for r in self.db.execute(
-                "SELECT data FROM samples WHERE host=? AND ts BETWEEN ? AND ? ORDER BY ts DESC LIMIT 240",
-                (host, stamp - WEEK, stamp - 1),
+            row
+            for row in (
+                _loads(r[0])
+                for r in self.db.execute(
+                    "SELECT data FROM samples WHERE host=? AND ts BETWEEN ? AND ? ORDER BY ts DESC LIMIT 240",
+                    (host, stamp - WEEK, stamp - 1),
+                )
             )
+            if row is not None and isinstance(row.get("ts"), (int, float))
         ]
         decide(p, history)
         # Persist a single-site explanation even if a manual run preempts the cycle.
@@ -420,19 +493,26 @@ class Watch:
             try:
                 self.notify(host, p["event"])
                 self.notify_error = False
-            except Exception:  # noqa: BLE001 - notification failure must never interrupt sampling
+            except Exception as exc:  # noqa: BLE001 - notification failure must never interrupt sampling
                 self.notify_error = True
+                supportlog.event(
+                    "warning", "notification_failed", error=type(exc).__name__
+                )
 
     def view(self, hours, selected=None):
         host = selected if selected in self.targets() else self.host
         stamp = now()
         start = stamp - hours * 60 * MINUTE
         rows = [
-            json.loads(r[0])
-            for r in self.db.execute(
-                "SELECT data FROM samples WHERE host=? AND ts BETWEEN ? AND ? ORDER BY ts",
-                (host, start, stamp),
+            row
+            for row in (
+                _loads(r[0])
+                for r in self.db.execute(
+                    "SELECT data FROM samples WHERE host=? AND ts BETWEEN ? AND ? ORDER BY ts",
+                    (host, start, stamp),
+                )
             )
+            if row is not None and isinstance(row.get("ts"), (int, float))
         ]
         last = rows[-1] if rows else {}
         live = (
@@ -466,6 +546,7 @@ class Watch:
             "fleet": self.overview(),
             "notifications": self.notifications,
             "notify_error": self.notify_error,
+            "monitor_recovered": self.recovered,
             "report_error": self.report_error,
             "paused": self.paused,
             "busy": self.busy,
@@ -499,7 +580,10 @@ class Watch:
                 points[host] = p
         try:
             findings = await investigation.investigate(points)
-        except Exception:  # noqa: BLE001 - extra diagnostics must never stop future checks
+        except Exception as exc:  # noqa: BLE001 - extra diagnostics must never stop future checks
+            supportlog.event(
+                "warning", "investigation_failed", error=type(exc).__name__
+            )
             findings = {
                 h: investigation.explain(h, points)
                 for h, p in points.items()
@@ -542,8 +626,11 @@ class Watch:
                         raise
                     continue
                 self.error = False
-            except sqlite3.Error:
+            except sqlite3.Error as exc:
                 self.error = True
+                supportlog.event(
+                    "error", "monitor_storage_error", error=type(exc).__name__
+                )
             finally:
                 self.job = None
             try:
