@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import re
 import ssl
+import time
 from datetime import UTC, datetime
 
 from cryptography import x509
@@ -53,6 +54,7 @@ def describe(raw, now=None):
 async def handshake(host, ip, emit, reference):
     method = "reference_tls" if reference else "tls"
     writer = None
+    started = time.perf_counter_ns()
     try:
         async with asyncio.timeout(7):
             ctx = await asyncio.to_thread(ssl.create_default_context)
@@ -64,6 +66,7 @@ async def handshake(host, ip, emit, reference):
             emit(
                 method,
                 "observed",
+                duration=(time.perf_counter_ns() - started) // 1000,
                 hostname=host,
                 version_name=session.version(),
                 cipher=session.cipher()[0],
@@ -83,6 +86,12 @@ async def handshake(host, ip, emit, reference):
         )
     except TimeoutError:
         emit(method, "timeout", hostname=host, reason="tls_timeout")
+    except ssl.SSLError:
+        # A negotiation failure is a failed attempt, not unavailable evidence.
+        # Certificate verification errors are handled above.
+        emit(method, "error", hostname=host, reason="tls_negotiation")
+    except ConnectionError:
+        emit(method, "error", hostname=host, reason="connection_failed")
     except (OSError, ValueError, NotImplementedError):
         emit(method, "unavailable", hostname=host, reason="tls_unavailable")
     finally:

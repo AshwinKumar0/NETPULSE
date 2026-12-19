@@ -81,7 +81,9 @@ def summarize(hops, ip, locations):
         "source": source.get("ip"),
         "countries": countries,
         "scope": scope,
-        "distance": km(source, end),
+        # A precise-looking distance from a Low-confidence (CDN/edge) pin
+        # would overstate the estimate; omit it until confidence improves.
+        "distance": None if end.get("confidence") == "Low" else km(source, end),
         "hops": hops,
     }
     if rises:
@@ -352,10 +354,17 @@ def escalation(report):
     network = report["network"]
     for path in network["paths"]:
         loc = network["locations"][path["ip"]]
+        # A non-public destination (internal name) stays local too.
+        shown_ip = (
+            "local / withheld" if loc.get("public") is False else path["ip"]
+        )
         lines.extend(
             [
-                f"{path['side']} · {path['host']} · IPv{path['family']} · {path['ip']}",
-                f"AS{path['asn'] or '?'} · {loc.get('owner') or 'Unknown network'} · {path.get('adapter') or 'Adapter unknown'}{' (route estimate)' if path.get('adapter_estimated') else ''}",
+                f"{path['side']} · {path['host']} · IPv{path['family']} · {shown_ip}",
+                # The adapter name is local-device information and is not
+                # needed by a provider; record only that an adapter was (or
+                # was not) identified, and how it was determined.
+                f"AS{path['asn'] or '?'} · {loc.get('owner') or 'Unknown network'} · {'Adapter identified (route estimate)' if path.get('adapter_estimated') else 'Adapter identified' if path.get('adapter') else 'Adapter unknown'}",
                 f"Original HTTP {path['status'] or 'unavailable'} · Final HTTP {path['final_status'] or 'unavailable'}",
             ]
         )
@@ -401,7 +410,32 @@ def escalation(report):
         lines.extend(path.get("history", {}).get("notes", []))
         online = (network.get("verification") or {}).get("results", {}).get(path["ip"])
         if online:
-            lines.append("RIPEstat " + json.dumps(online, ensure_ascii=False))
+            # Whitelist fields instead of dumping the whole result object:
+            # future RIPEstat fields must not leak into the provider report
+            # by accident. Abuse contacts are public registry contacts for
+            # the destination network and are kept, labelled as such.
+            shown = {
+                key: online[key]
+                for key in (
+                    "prefix",
+                    "origins",
+                    "rpki",
+                    "visibility",
+                    "announcements",
+                    "withdrawals",
+                    "neighbours",
+                    "adjacent",
+                    "registry",
+                    "abuse",
+                    "country",
+                    "city",
+                )
+                if key in online
+            }
+            if shown:
+                lines.append(
+                    "RIPEstat " + json.dumps(shown, ensure_ascii=False, sort_keys=True)
+                )
         lines.append("")
     lines.extend(network["notes"])
     lines.extend(

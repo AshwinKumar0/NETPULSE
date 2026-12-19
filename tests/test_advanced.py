@@ -27,17 +27,40 @@ def test_gaps_and_loss():
             }
         )
     assert summarize(rows) == {
+        "sent": 7,
         "replies": 4,
+        "bounded": 0,
         "missed": 2,
         "excluded": 1,
         "nonresponse_pct": 33.33,
-        "median_us": 32000,
-        "variation_us": 4000,
         "longest_burst": 2,
+        "min_us": 20000,
+        "mean_us": 33500,
+        "median_us": 32000,
+        "max_us": 50000,
+        "std_us": 12114,
+        "variation_us": 4000,
         "pairs": 1,
     }
     assert summarize(rows[5:6])["nonresponse_pct"] is None
     assert summarize(rows[2:4])["median_us"] is None
+
+
+def test_bounded_replies_are_counted_not_timed():
+    rows = [
+        {"outcome": "observed", "duration_us": 20000, "detail": {"attempt": 1}},
+        {
+            "outcome": "observed",
+            "duration_us": None,
+            "detail": {"attempt": 2, "below_ms": 1},
+        },
+        {"outcome": "observed", "duration_us": 24000, "detail": {"attempt": 3}},
+    ]
+    result = summarize(rows)
+    assert result["bounded"] == 1 and result["replies"] == 3
+    # Exact-RTT statistics stay conditional on the two exact replies.
+    assert result["median_us"] == 22000 and result["pairs"] == 0
+    assert result["variation_us"] is None
 
 
 def test_path_gaps():
@@ -49,6 +72,53 @@ def test_path_gaps():
     assert [h["ip"] for h in hops] == ["192.168.1.1", None, "2001:db8::5"]
     assert hops[0]["samples"] == ["<1", "1", "2"]
     assert hops[1]["samples"] == ["*"] * 3
+
+
+def test_trace_reached_expanded_ipv6(monkeypatch):
+    from netpulse import advanced
+
+    async def command(tool, *args, **kwargs):
+        return 0, " 1  5 ms  6 ms  7 ms  2001:db8::1\nTrace complete."
+
+    seen = []
+    asyncio.run(
+        advanced.trace(
+            "2001:db8:0:0:0:0:0:1",
+            lambda m, o, **kw: seen.append((o, kw)),
+            command,
+            __import__("pathlib").Path("."),
+            {"hop_limit": 20, "hop_wait_ms": 400, "trace_timeout_s": 5},
+        )
+    )
+    assert seen[0][0] == "observed" and seen[0][1]["reached"] is True
+
+
+def test_handshake_failure_classification(monkeypatch):
+    import ssl as ssl_module
+
+    from netpulse import certificates
+
+    async def refused(*args, **kwargs):
+        raise ConnectionRefusedError("refused")
+
+    async def negotiation(*args, **kwargs):
+        raise ssl_module.SSLError("wrong version")
+
+    for fake, outcome, reason in [
+        (refused, "error", "connection_failed"),
+        (negotiation, "error", "tls_negotiation"),
+    ]:
+        monkeypatch.setattr(asyncio, "open_connection", fake)
+        seen = []
+        asyncio.run(
+            certificates.handshake(
+                "example.test",
+                "192.0.2.1",
+                lambda m, o, **kw: seen.append((o, kw)),
+                False,
+            )
+        )
+        assert seen == [(outcome, {"hostname": "example.test", "reason": reason})]
 
 
 def test_offline_lookup():

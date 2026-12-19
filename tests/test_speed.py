@@ -53,6 +53,17 @@ def test_fixed_transfer(direction):
     assert b - a == (0.5 if direction == "download" else 0)
 
 
+def test_malformed_curl_output_is_incomplete_trial():
+    async def command(*args, stdin_data, timeout):
+        return 3, "not json"
+
+    trial, a, b = asyncio.run(
+        speed.transfer(command, "curl", "1.1.1.1", "download", 256)
+    )
+    assert trial["complete"] is False and trial["reason"] == "bad_curl_output"
+    assert trial["status"] is None and a == b
+
+
 def test_no_private_speed_endpoint(monkeypatch):
     async def run():
         async def resolve(*args, **kwargs):

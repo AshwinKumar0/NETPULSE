@@ -146,7 +146,7 @@ class Monitor:
 
     def schedule_gateway(self, group, route):
         address = route.get("gateway")
-        if not address or not route["adapter"] or address in self.tested:
+        if not address or not route["adapter"] or (address, route["adapter"]) in self.tested:
             return
         try:
             ip = ipaddress.ip_address(address)
@@ -154,7 +154,9 @@ class Monitor:
             return
         if ip.is_loopback or ip.is_unspecified or ip.is_multicast:
             return
-        self.tested.add(address)
+        # The same gateway address reached via two adapters is two distinct
+        # local paths; probe and report each adapter separately.
+        self.tested.add((address, route["adapter"]))
 
         def emit(method, outcome, **data):
             self.store(
@@ -261,8 +263,14 @@ def report_local(run):
         )
     gates = []
     attempts = [r for r in rows if r["method"] == "gateway_icmp"]
-    for ip in dict.fromkeys(r["detail"]["gateway"] for r in attempts):
-        samples = [r for r in attempts if r["detail"]["gateway"] == ip]
+    for ip, adapter_name in dict.fromkeys(
+        (r["detail"]["gateway"], r["adapter"]) for r in attempts
+    ):
+        samples = [
+            r
+            for r in attempts
+            if r["detail"]["gateway"] == ip and r["adapter"] == adapter_name
+        ]
         gates.append(
             {
                 "ip": ip,
@@ -326,6 +334,13 @@ def report_local(run):
     ):
         notes.append(
             "Adapter error or drop counters increased. Check the local link and repeat while other traffic is quiet."
+        )
+    # Provisional interference heuristic: sustained near-saturation CPU during
+    # the measurement window can inflate local timings. This is a note only;
+    # it never changes a verdict or a confidence level by itself.
+    if load.get("cpu") is not None and load["cpu"] >= 85:
+        notes.append(
+            f"High average CPU use ({load['cpu']:g}%) during this check may have skewed local timings. Repeat while the computer is quiet before comparing delays."
         )
     if not end:
         title = "Local check incomplete"

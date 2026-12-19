@@ -1,6 +1,15 @@
 """Describe observed paths without inferring forwarding loss from router silence."""
 
+from ipaddress import ip_address
+
 from .analysis import summarize
+
+
+def _same_ip(a, b):
+    try:
+        return str(ip_address(a)) == str(ip_address(b))
+    except ValueError:
+        return a == b
 
 
 def profile(path, rows, past):
@@ -37,7 +46,7 @@ def profile(path, rows, past):
             elif (
                 downstream
                 and path["reached"]
-                and hops[-1]["ip"] == path["ip"]
+                and _same_ip(hops[-1]["ip"], path["ip"])
                 and hops[-1]["median"] is not None
             ):
                 hop["note"] = "Delay stays higher to destination"

@@ -1,10 +1,10 @@
 """Summarize measurements without treating missing evidence as zero."""
 
-from statistics import mean, median
+from statistics import mean, median, pstdev
 
 
 def summarize(rows):
-    reply = miss = burst = longest = 0
+    reply = miss = burst = longest = bounded = 0
     changes = []
     rtts = []
     previous = None
@@ -30,16 +30,26 @@ def summarize(rows):
             rtts.append(value)
             if previous is not None:
                 changes.append(abs(value - previous))
+        elif row["detail"].get("below_ms") is not None:
+            # A "<1 ms" Windows reply proves a reply arrived but not an exact
+            # RTT. Count it separately; it stays out of exact-RTT statistics.
+            bounded += 1
         previous = value
     return {
+        "sent": len(rows),
         "replies": reply,
+        "bounded": bounded,
         "missed": miss,
         "excluded": len(rows) - reply - miss,
         "nonresponse_pct": round(100 * miss / (reply + miss), 2)
         if reply + miss
         else None,
         "longest_burst": longest,
+        "min_us": min(rtts) if rtts else None,
+        "mean_us": round(mean(rtts)) if rtts else None,
         "median_us": median(rtts) if rtts else None,
+        "max_us": max(rtts) if rtts else None,
+        "std_us": round(pstdev(rtts)) if len(rtts) > 1 else None,
         "variation_us": round(mean(changes)) if changes else None,
         "pairs": len(changes),
     }

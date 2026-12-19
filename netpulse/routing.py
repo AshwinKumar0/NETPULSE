@@ -119,6 +119,7 @@ async def verify(report):
             )
         await asyncio.gather(*tasks)
 
+    complete = True
     try:
         async with asyncio.timeout(24):
             await asyncio.gather(
@@ -133,5 +134,11 @@ async def verify(report):
                 )
             )
     except TimeoutError:
-        pass
-    return {"checked": datetime.now(UTC).isoformat(), "results": results}
+        # Partial results below are whatever finished before the deadline;
+        # "complete" distinguishes that from "checked, nothing found".
+        complete = False
+    return {
+        "checked": datetime.now(UTC).isoformat(),
+        "complete": complete,
+        "results": results,
+    }

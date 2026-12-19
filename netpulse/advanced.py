@@ -56,6 +56,7 @@ def parse_trace(text):
 
 
 async def trace(ip, emit, command, system, settings):
+    ip = str(ip_address(ip))
     try:
         code, out = await command(
             system / "tracert.exe",

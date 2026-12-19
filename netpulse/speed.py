@@ -79,8 +79,25 @@ async def transfer(command, curl, ip, direction, size):
         stdin_data=None if down else bytes(size),
     )
     end = time.monotonic()
-    metrics = json.loads(out)
-    count = int(metrics["size_" + direction])
+    try:
+        metrics = json.loads(out)
+        count = int(metrics["size_" + direction])
+    except (ValueError, KeyError, TypeError):
+        # Unparseable curl output is an incomplete transfer trial, not a
+        # reason to discard the whole sample as service-unavailable.
+        return (
+            {
+                "direction": direction,
+                "status": None,
+                "bytes": 0,
+                "seconds": 0,
+                "complete": False,
+                "exit": code,
+                "reason": "bad_curl_output",
+            },
+            end,
+            end,
+        )
     seconds = metrics["time_total"] - metrics["time_pretransfer"]
     status = metrics["response_code"]
     complete = code == 0 and 200 <= status < 300 and count == size and seconds > 0

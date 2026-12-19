@@ -69,7 +69,10 @@ def explain(host, points, gateway=None):
     if p.get("loss") is not None:
         facts.append(f"{p['loss']:g}% of three pings went unanswered.")
     if p.get("route_adapter") and not p.get("adapter"):
-        facts.append("Windows route estimate via " + p["route_adapter"] + ".")
+        # Do not embed the adapter name: investigation facts are copied into
+        # management reports. The locally measured adapter stays in the
+        # sample's own reading fields.
+        facts.append("Windows route estimate used (no measured adapter).")
     for name, q in points.items():
         if (
             name == host

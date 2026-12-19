@@ -164,7 +164,40 @@ def test_gateway_replies_are_separate(run_local):
         and GATE not in support
         and DNS not in support
         and ROUTE["source"] not in support
+        # The provider report must not name the local adapter.
+        and "Ethernet" not in support
     )
+
+
+def test_high_cpu_is_flagged_as_interference():
+    start = {
+        "devices": {},
+        "defaults": [],
+        "proxy": False,
+        "ticks": [0, 1000],
+        "counters": {},
+        "clock": 0,
+    }
+    end = {
+        "devices": {},
+        "defaults": [],
+        "proxy": False,
+        "ticks": [9000, 1000],
+        "counters": {},
+        "clock": 10_000_000_000,
+        "routes": {},
+        "memory": 50,
+    }
+    run = {
+        "observation": [
+            {"method": "local_start", "detail": start},
+            {"method": "local_end", "detail": end},
+        ],
+        "context": {"adapters": []},
+    }
+    local = lan.report_local(run)
+    assert local["cpu"] == 100
+    assert any("High average CPU" in n for n in local["notes"])
 
 
 def test_silent_gateway_and_working_website(run_local):
