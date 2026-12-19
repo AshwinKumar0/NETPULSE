@@ -65,6 +65,14 @@ def assessments(rows):
         and r.get("outcome", "observed") == "observed"
         and r["detail"].get("answers")
     ]
+    # Every observed direct response, including valid negative answers and
+    # resolver error rcodes. An empty answer list is not missing evidence
+    # when the resolver actually answered NODATA/NXDOMAIN/SERVFAIL.
+    responses = [
+        r
+        for r in rows
+        if r["method"] == "dns_record" and r.get("outcome", "observed") == "observed"
+    ]
     if (
         system
         and system["outcome"] in ("error", "timeout")
@@ -72,18 +80,48 @@ def assessments(rows):
             r["method"] == "dns_retry" and r["outcome"] == "observed" for r in rows
         )
     ):
-        yield (
-            "Name resolution",
-            "medium" if direct else "low",
-            "inconclusive",
-            "Windows resolution failed."
-            + (" Direct DNS returned addresses." if direct else ""),
-            "Compare Windows resolver policy and DNS availability before testing HTTPS.",
-            [system, *direct],
-        )
+        negative = [r for r in responses if r["detail"].get("rcode") == "NXDOMAIN"]
+        failing = [r for r in responses if r["detail"].get("rcode") == "SERVFAIL"]
+        if negative and not direct:
+            kinds = sorted({r["detail"].get("record_type") for r in negative} - {None})
+            yield (
+                "Name resolution",
+                "medium",
+                "inconclusive",
+                "Windows resolution failed and a direct resolver returned "
+                f"NXDOMAIN{' for ' + ', '.join(kinds) if kinds else ''}, "
+                "so the name may not exist.",
+                "Verify the spelling and delegation with the domain owner "
+                "before changing resolver settings.",
+                [system, *negative],
+            )
+        elif failing and not direct:
+            yield (
+                "Name resolution",
+                "low",
+                "inconclusive",
+                "Windows resolution failed and a direct resolver returned SERVFAIL.",
+                "Compare Windows resolver policy and DNS availability before testing HTTPS.",
+                [system, *failing],
+            )
+        else:
+            yield (
+                "Name resolution",
+                "medium" if direct else "low",
+                "inconclusive",
+                "Windows resolution failed."
+                + (" Direct DNS returned addresses." if direct else ""),
+                "Compare Windows resolver policy and DNS availability before testing HTTPS.",
+                [system, *direct],
+            )
     for kind in ("A", "AAAA"):
-        matched = [r for r in direct if r["detail"].get("record_type") == kind]
-        if len({frozenset(r["detail"]["answers"]) for r in matched}) > 1:
+        matched = [
+            r
+            for r in responses
+            if r["detail"].get("record_type") == kind
+            and (r["detail"].get("answers") or r["detail"].get("rcode") in ("NODATA", "NXDOMAIN"))
+        ]
+        if len({frozenset(r["detail"].get("answers") or []) for r in matched}) > 1:
             yield (
                 "DNS comparison",
                 "low",
@@ -91,6 +129,29 @@ def assessments(rows):
                 f"{kind} answers differed across queries.",
                 "CDN selection can vary. Compare delivery performance before attributing a fault.",
                 matched,
+            )
+        failing = [
+            r
+            for r in responses
+            if r["detail"].get("record_type") == kind
+            and r["detail"].get("rcode") in ("SERVFAIL", "REFUSED")
+        ]
+        working = [
+            r
+            for r in responses
+            if r["detail"].get("record_type") == kind and r["detail"].get("answers")
+        ]
+        if failing and working:
+            yield (
+                "DNS comparison",
+                "low",
+                "unrated",
+                f"A direct resolver returned {failing[0]['detail']['rcode']} for {kind} "
+                "while another returned addresses.",
+                "This is a resolver-specific failure. System resolution and "
+                "HTTPS were tested separately, so it alone does not establish "
+                "a target DNS fault.",
+                [*failing, *working],
             )
     for web in (r for r in rows if r["method"] == "https"):
         if any(

@@ -53,6 +53,82 @@ def test_learn_confirm_recover(field, value, issue):
     assert "event" not in add()
 
 
+def test_adapter_missing_is_timing_unknown_not_clean():
+    history = [
+        {
+            "adapter": "LAN",
+            "ip": "192.0.2.1",
+            "status": 200,
+            "web": 50,
+            "issue": "",
+        }
+        for _ in range(10)
+    ]
+    p = point(adapter=None, web=9000)
+    assert watch.classify(p, history) == ""
+    assert p["learned"] == 0 and p["timing_unknown"] is True
+
+
+def test_monitoring_follows_refused_head(monkeypatch):
+    async def lookup(host, emit, method):
+        emit(method, "observed", duration=5000)
+        return ["192.0.2.1"]
+
+    async def ping(ip, emit, count=3):
+        for attempt in range(1, count + 1):
+            emit("icmp", "observed", duration=10000, attempt=attempt)
+
+    async def web_request(host, ip, adapters, url, method, limit):
+        return "observed", {
+            "status": 405,
+            "tls_verified": True,
+            "adapter": "LAN",
+            "duration": 100000,
+            "tcp_ready_us": 10000,
+            "tls_us": 20000,
+            "ttfb_us": 90000,
+            "reason": None,
+        }, ""
+
+    async def follow(host, ip, adapters, url, first, location, follow):
+        assert first["status"] == 405
+        follow["steps"].append(
+            {
+                "method": "GET",
+                "hostname": host,
+                "ip": ip,
+                "outcome": "observed",
+                "status": 200,
+                "adapter": "LAN",
+                "duration": 120000,
+                "tcp_ready_us": 10000,
+                "tls_us": 20000,
+                "ttfb_us": 110000,
+                "reason": None,
+            }
+        )
+        follow["final_status"] = 200
+        return None
+
+    monkeypatch.setattr(watch.probes, "lookup", lookup)
+    monkeypatch.setattr(watch.probes, "ping", ping)
+    monkeypatch.setattr(watch.probes, "_web_request", web_request)
+    monkeypatch.setattr(watch.probes, "_follow", follow)
+    from netpulse import local_check
+
+    monkeypatch.setattr(
+        local_check,
+        "best",
+        lambda ip, devices: {
+            "adapter": "LAN",
+            "gateway": "192.0.2.254",
+            "source": "192.0.2.10",
+        },
+    )
+    p = asyncio.run(watch.check("example.test"))
+    assert p["status"] == 200 and "failure" not in p and p["web"] == 120
+
+
 def test_no_false_recovery_or_stale_confirmation():
     p = {"ts": 1, "failure": "DNS lookup failed"}
     watch.decide(p, [])

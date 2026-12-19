@@ -397,27 +397,53 @@ async def lookup(host, emit, method):
     return addresses
 
 
-async def check_web(host, ip, ctx, emit, reference):
-    repeat = False
+RETRY_REASONS = (
+    "connection_failed",
+    "request_timeout",
+    "command_timeout",
+    "tls_negotiation",
+)
 
-    def capture(method, outcome, **data):
-        nonlocal repeat
-        repeat = data.get("reason") in (
-            "connection_failed",
-            "request_timeout",
-            "command_timeout",
-            "tls_negotiation",
-        )
-        emit("reference_https" if reference else method, outcome, hostname=host, **data)
 
-    await https(host, ip, ctx["adapters"], capture)
-    if not reference and repeat and ctx.get("mode", "quick") != "quick":
+async def check_web(host, ip, ctx, emit, reference, fallback=None):
+    """HTTPS on the primary address, then one alternative address on transport
+    failure, then (in Standard/Deep) one retry. Certificate failures and
+    recorded HTTP responses are never retried or replaced: the responder
+    answered, so an alternative address would answer a different question."""
+
+    def capture(slot, emitfn, retry=False):
+        def record(method, outcome, **data):
+            slot["repeat"] = data.get("reason") in RETRY_REASONS
+            emitfn(
+                "https_retry"
+                if retry
+                else "reference_https"
+                if reference
+                else method,
+                outcome,
+                hostname=host,
+                **data,
+            )
+
+        return record
+
+    slot = {}
+    await https(host, ip, ctx["adapters"], capture(slot, emit))
+    target_ip, target_emit = ip, emit
+    if slot.get("repeat") and fallback:
+        # Q66: a dead first address must not hide a working alternative in
+        # the same family. Only the next eligible address is bounded here.
+        target_ip, target_emit = fallback
+        slot = {}
+        await https(host, target_ip, ctx["adapters"], capture(slot, target_emit))
+    if not reference and slot.get("repeat") and ctx.get("mode", "quick") != "quick":
         await asyncio.sleep(0.6)
-
-        def confirm(method, outcome, **data):
-            emit("https_retry", outcome, hostname=host, **data)
-
-        await https(host, ip, ctx["adapters"], confirm)
+        await https(
+            host,
+            target_ip,
+            ctx["adapters"],
+            capture({}, target_emit, retry=True),
+        )
 
 
 async def endpoints(host, ctx, store, settings, reference=False, monitor=None):
@@ -429,10 +455,15 @@ async def endpoints(host, ctx, store, settings, reference=False, monitor=None):
         await asyncio.sleep(0.6)
         addresses = await lookup(host, record, "dns_retry")
     selected = {}
+    alternatives = {}
     for ip in addresses or []:
         addr = ipaddress.ip_address(ip)
-        if not (addr.is_multicast or addr.is_unspecified or addr.is_link_local):
-            selected.setdefault(addr.version, ip)
+        if addr.is_multicast or addr.is_unspecified or addr.is_link_local:
+            continue
+        if addr.version in selected:
+            alternatives.setdefault(addr.version, ip)
+        else:
+            selected[addr.version] = ip
     if not selected and addresses is not None:
         record(
             "reference_https" if reference else "https",
@@ -447,7 +478,14 @@ async def endpoints(host, ctx, store, settings, reference=False, monitor=None):
             def emit(method, outcome, *, family=family, ip=ip, **kwargs):
                 store(method, outcome, family=family, ip=ip, **kwargs)
 
-            group.create_task(check_web(host, ip, ctx, emit, reference))
+            fallback = None
+            if alt := alternatives.get(family):
+
+                def alt_emit(method, outcome, *, family=family, ip=alt, **kwargs):
+                    store(method, outcome, family=family, ip=ip, **kwargs)
+
+                fallback = (alt, alt_emit)
+            group.create_task(check_web(host, ip, ctx, emit, reference, fallback))
             if not reference:
                 group.create_task(ping(ip, emit, settings["ping_count"]))
             if "hop_limit" in settings:

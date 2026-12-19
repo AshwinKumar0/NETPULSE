@@ -51,6 +51,32 @@ def test_non_attempts(outcome):
     assert next(iter(additional_findings([target, healthy()])))[2] == "inconclusive"
 
 
+def test_direct_dns_rcodes_are_interpreted():
+    system = obs("dns", "error", reason="lookup_failed")
+    nx = obs("dns_record", record_type="A", rcode="NXDOMAIN", answers=[])
+    (finding,) = assessments([system, nx])
+    assert finding[0] == "Name resolution" and finding[1] == "medium"
+    assert "NXDOMAIN" in finding[3]
+
+    servfail = obs("dns_record", record_type="AAAA", rcode="SERVFAIL", answers=[])
+    (finding,) = assessments([system, servfail])
+    assert finding[1] == "low" and "SERVFAIL" in finding[3]
+
+    nodata = obs("dns_record", record_type="A", rcode="NODATA", answers=[])
+    answered = obs("dns_record", record_type="A", answers=["192.0.2.1"])
+    (finding,) = assessments([nodata, answered])
+    assert finding[0] == "DNS comparison" and finding[2] == "unrated"
+
+    (finding,) = assessments(
+        [obs("dns_record", record_type="A", rcode="SERVFAIL", answers=[]), answered]
+    )
+    assert "SERVFAIL" in finding[3] and finding[2] == "unrated"
+
+    # AAAA NODATA beside a working A answer is not a fault (RFC 2308).
+    aaaa_nodata = obs("dns_record", record_type="AAAA", rcode="NODATA", answers=[])
+    assert not list(assessments([aaaa_nodata, answered]))
+
+
 def test_dns_records_with_incomplete_or_same_resolver_metadata():
     a = obs("dns_record", record_type="A", answers=["192.0.2.1"])
     b = obs("dns_record", "timeout", record_type="A", answers=["192.0.2.2"])

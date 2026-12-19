@@ -24,6 +24,7 @@ def summarize(host, rows, stamp, paused):
     ]
     clean = sum(
         not p.get("issue")
+        and not p.get("timing_unknown")
         and not p.get("failure")
         and 200 <= (p.get("status") or 0) < 400
         for p in known

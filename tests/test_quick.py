@@ -162,6 +162,40 @@ def test_dual_stack(monkeypatch):
     assert sum(o == "timeout" for m, o, kw in events) == 6
 
 
+def test_dead_first_address_falls_back_to_alternative(monkeypatch):
+    import socket
+
+    from netpulse import probes
+
+    def lookup(*args, **kwargs):
+        return [
+            (socket.AF_INET, 1, 6, "", ("192.0.2.1", 443)),
+            (socket.AF_INET, 1, 6, "", ("192.0.2.2", 443)),
+        ]
+
+    async def command(tool, *args, **kwargs):
+        if tool == probes.PING:
+            return 1, "Request timed out."
+        if any("192.0.2.1" in arg for arg in args):
+            return 7, "0|0|0|0|0|192.0.2.10|"
+        return 0, "200|0.020|0.045|0.126|0.130|192.0.2.10"
+
+    monkeypatch.setattr(socket, "getaddrinfo", lookup)
+    monkeypatch.setattr(probes, "command", command)
+    events = []
+    asyncio.run(
+        measure(
+            "example.test",
+            {"adapters": []},
+            lambda m, o, **kw: events.append((m, o, kw)),
+        )
+    )
+    https = [(o, kw) for m, o, kw in events if m == "https"]
+    assert ("error", "192.0.2.1") in [(o, kw["ip"]) for o, kw in https]
+    assert ("observed", "192.0.2.2") in [(o, kw["ip"]) for o, kw in https]
+    assert all(kw["ip"] != "192.0.2.2" or o == "observed" for o, kw in https)
+
+
 def test_command_center_preserves_targets(tmp_path):
     with client(tmp_path, fixture) as c:
         watch = "/api/v1/monitor"

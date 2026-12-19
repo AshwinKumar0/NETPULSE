@@ -19,6 +19,12 @@ def test_health_known_only_and_http_access():
     )
 
 
+def test_timing_unknown_is_known_but_not_clean():
+    rows = [sample(1), sample(2), sample(3, issue=None, timing_unknown=True)]
+    s = noc.summarize("a", rows, 180000, False)
+    assert s["known"] == 3 and s["clean"] == 2 and s["score"] == 66.7
+
+
 def test_coverage_gap_is_not_recovery():
     rows = [
         sample(1, active="Slow DNS", event="Slow DNS"),
@@ -57,10 +63,12 @@ def test_windows_events_and_fleet_weights(monkeypatch):
     for i in range(6):
         clock += watch.MINUTE
         if i < 3:
-            w.record({"status": 200}, "example.org")
+            w.record(
+                {"status": 200, "adapter": "LAN", "ip": "192.0.2.1"}, "example.org"
+            )
             w.record({"failure": "DNS lookup failed"})
         else:
-            w.record({"status": 200})
+            w.record({"status": 200, "adapter": "LAN", "ip": "192.0.2.1"})
     assert notices == [
         ("example.com", "DNS lookup failed"),
         ("example.com", "Recovered · DNS lookup failed"),

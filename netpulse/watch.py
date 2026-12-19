@@ -78,31 +78,68 @@ async def check(host):
                 host, ip, probes.context()["adapters"], f"https://{host}/", "HEAD", 5
             )
         )
-    outcome, d, _ = web.result()
+    outcome, d, location = web.result()
+    # Monitoring uses the same bounded follow-up as a manual check: a HEAD
+    # 301/302 is followed and a refused HEAD (405) retried with GET, within
+    # a short budget so the 12-second cycle bound still holds. The stored
+    # status/timings describe the final request; the first response remains
+    # the HEAD result in the follow-up record.
+    final = d
+    no_final = False
+    if (
+        outcome == "observed"
+        and d.get("tls_verified")
+        and d.get("status") in (301, 302, 405)
+    ):
+        follow = {"steps": [], "final_status": None}
+        try:
+            async with asyncio.timeout(4):
+                follow["stop_reason"] = await probes._follow(
+                    host,
+                    ip,
+                    probes.context()["adapters"],
+                    f"https://{host}/",
+                    d,
+                    location,
+                    follow,
+                )
+        except TimeoutError:
+            follow["stop_reason"] = "request_timeout"
+        # A redirect/405 whose follow-up never produced a final response is
+        # unknown evidence, not a clean 3xx sample.
+        no_final = not follow.get("final_status")
+        if follow["steps"]:
+            final = follow["steps"][-1]
+            outcome = final.get("outcome", outcome)
     timed = [v for v in replies if v is not None]
     if timed:
         point["ping"] = round(median(timed) / 1000, 2)
     if len(replies) + point.get("missed", 0) == 3:
         point["loss"] = round(100 * (3 - len(replies)) / 3, 1)
-    status = d.get("status")
-    point.update(status=status, adapter=d.get("adapter"))
-    if d.get("adapter") and point.get("interface") != d["adapter"]:
+    status = final.get("status") or d.get("status")
+    point.update(status=status, adapter=final.get("adapter") or d.get("adapter"))
+    if point["adapter"] and point.get("interface") != point["adapter"]:
         point.update(gateway=None, source=None)
     for field, key in [
         ("tcp", "tcp_ready_us"),
         ("tls", "tls_us"),
         ("first", "ttfb_us"),
     ]:
-        if d.get(key) is not None:
-            point[field] = d[key] / 1000
-    point["reason"] = d.get("reason")
-    if d.get("reason") == "certificate_validation":
+        if final.get(key) is not None:
+            point[field] = final[key] / 1000
+    reason = final.get("reason") or d.get("reason")
+    if status and 200 <= status < 300:
+        reason = None
+    point["reason"] = reason
+    if no_final:
+        point["unknown"] = True
+    elif reason == "certificate_validation":
         point["failure"] = "Certificate check failed"
     elif outcome == "observed" and status:
-        point["web"] = round((d.get("duration") or 0) / 1000, 2) or None
+        point["web"] = round((final.get("duration") or 0) / 1000, 2) or None
         if status >= 500:
             point["failure"] = "Server error"
-    elif d.get("reason") in (
+    elif reason in (
         "connection_failed",
         "tls_negotiation",
         "request_timeout",
@@ -120,6 +157,15 @@ def classify(p, history):
     if p.get("failure"):
         return p["failure"]
     if not p.get("adapter"):
+        # Timing baselines are scoped by adapter. Without a measured adapter
+        # no timing anomaly can be confirmed and the reading must not count
+        # as clean timing evidence (see timing_unknown in noc.summarize).
+        # Returning "" still lets a responding sample confirm recovery of a
+        # failure-category incident (e.g. DNS lookup), whose recovery is
+        # response-based rather than baseline-based; decide() blocks timing
+        # recovery here via learned == 0.
+        p["learned"] = 0
+        p["timing_unknown"] = True
         return ""
     prior = [
         q
