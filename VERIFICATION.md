@@ -33,3 +33,5 @@ Confirm the owner's legal identity, contributor rights, design permissions, trad
 Obtain a trusted code-signing identity for the publisher. Keep keys in an approved protected signing service or hardware. Sign and timestamp the inner executable first, rebuild both packages, sign and timestamp the installer, then verify both signatures and certificate chains. Generate new hashes after signing. Repeat clean-machine tests on the final files. Signing does not guarantee Windows reputation or eliminate every warning.
 
 See [GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) for distributing built assets separately from source.
+
+See [Windows packaging and verification for 1.5.5](docs/WINDOWS-PACKAGING.md) for the current candidate.
