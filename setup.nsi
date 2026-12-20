@@ -1,9 +1,12 @@
 ﻿Unicode true
+!ifdef SIGN
+ !uninstfinalize 'pwsh -NoProfile -File "tools/sign.ps1" "%1"' = 0
+!endif
 !include "MUI2.nsh"
 !include "x64.nsh"
 !define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\NetPulse"
-Name "NetPulse 1.5.4"
-OutFile "dist\release-154\NetPulse-Setup-1.5.4.exe"
+Name "NetPulse 1.5.5"
+OutFile "dist\release-155\NetPulse-Setup-1.5.5.exe"
 InstallDir "$LOCALAPPDATA\Programs\NetPulse"
 RequestExecutionLevel user
 SetCompressor zlib
@@ -57,11 +60,11 @@ FunctionEnd
 Section
  SetOutPath "$INSTDIR"
  SetOverwrite on
- File /r "dist\release-154\NetPulse\*"
+ File /r "dist\release-155\NetPulse\*"
  WriteUninstaller "$INSTDIR\Uninstall.exe"
  CreateShortcut "$SMPROGRAMS\NetPulse.lnk" "$INSTDIR\NetPulse.exe"
  WriteRegStr HKCU "${KEY}" "DisplayName" "NetPulse"
- WriteRegStr HKCU "${KEY}" "DisplayVersion" "1.5.4"
+ WriteRegStr HKCU "${KEY}" "DisplayVersion" "1.5.5"
  WriteRegStr HKCU "${KEY}" "DisplayIcon" "$INSTDIR\NetPulse.exe"
  WriteRegStr HKCU "${KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
  WriteRegDWORD HKCU "${KEY}" "NoModify" 1

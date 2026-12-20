@@ -2,7 +2,7 @@
 
 **Find out why a website failed from one Windows computer, then take the evidence into a support ticket.**
 
-Windows x64 · 1.5.4 · Pilot candidate · Unsigned
+Windows x64 · 1.5.5 · Pilot candidate · Unsigned
 
 [Install](#install-on-windows) · [Read a result](#read-a-result) · [Project plan](PROJECT-PLAN.md) · [Start a branch](CONTRIBUTING.md) · [Verify a release](VERIFICATION.md)
 
@@ -42,8 +42,8 @@ Download from [GitHub Releases](https://github.com/AshwinKumar0/NETPULSE/release
 
 | Choose | File | Instructions |
 |---|---|---|
-| Installer | `NetPulse-Setup-1.5.4.exe` | Close NETPULSE, run Setup and open it from Start. |
-| Portable | `NetPulse-1.5.4-Windows.zip` | Extract the whole folder and run `NetPulse/NetPulse.exe` alongside `_internal`. |
+| Installer | `NetPulse-Setup-1.5.5.exe` | Close NETPULSE, run Setup and open it from Start. |
+| Portable | `NetPulse-1.5.5-Windows.zip` | Extract the whole folder and run `NetPulse/NetPulse.exe` alongside `_internal`. |
 
 Both need WebView2 and Windows network utilities. No separate Python or Node installation is required for these downloads. Both executables are unsigned. Only use an authorized copy and follow your organization's software policy.
 

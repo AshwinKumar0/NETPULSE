@@ -2531,7 +2531,7 @@ export function Atlas(m: any) {
             "Rechecks local capabilities and reloads the saved check list. Dates come from the selected report. Refresh does not download databases.",
             2,
           )}
-          {note("NetPulse", "Windows preview · 1.5.4 · Workspace edition")}
+          {note("NetPulse", "Windows preview · 1.5.5 · Workspace edition")}
           {note(
             "Sources",
             "DB-IP.com · CC BY 4.0. Natural Earth map. IPtoASN · ODC-PDDL. RIPEstat and MaxMind GeoLite.",

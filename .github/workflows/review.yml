@@ -55,3 +55,54 @@ jobs:
             throw "Expected at least 180 tests and no skips. Found $($suite.tests) tests and $($suite.skipped) skips."
           }
           "Python regression tests passed — $($suite.tests)" >> $env:GITHUB_STEP_SUMMARY
+  windows-packages:
+    if: github.event_name == 'workflow_dispatch'
+    needs: [review, python-regressions]
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Prepare Windows build tools
+        run: |
+          python -m pip install -r requirements-lock.txt
+          if ($LASTEXITCODE) { throw 'Dependency install failed' }
+          npm ci --prefix prototype
+          if ($LASTEXITCODE) { throw 'Frontend install failed' }
+          choco install nsis -y --no-progress
+          if ($LASTEXITCODE) { throw 'NSIS install failed' }
+      - name: Restore lookup files and verified upgrade fixture
+        run: |
+          $base = 'https://github.com/AshwinKumar0/NETPULSE/releases/download'
+          curl.exe -fL --retry 3 -o lookup.zip "$base/v1.5.2-r3/NetPulse-1.5.2-Windows.zip"
+          python tools/restore_resources.py lookup.zip
+          if ($LASTEXITCODE) { throw 'Lookup verification failed' }
+          curl.exe -fL --retry 3 -o previous.zip "$base/v1.5.4/NetPulse-1.5.4-Windows.zip"
+          if ((Get-FileHash previous.zip).Hash -ne '76f445d170d1851e98947ac27f6b188f96df5ba301f2dca0dbd700e362851d37') { throw 'Unexpected upgrade fixture' }
+          Expand-Archive previous.zip dist/release-154
+      - name: Build and test portable ZIP, setup and upgrade
+        run: |
+          $env:NSIS = 'C:\Program Files (x86)\NSIS\makensis.exe'
+          $env:NETPULSE_PYTHON = (Get-Command python).Source
+          ./build-portable.ps1
+          python make_setup.py
+          if ($LASTEXITCODE) { throw 'Installer build failed' }
+          python tests/setup_smoke.py
+          if ($LASTEXITCODE) { throw 'Upgrade smoke failed' }
+          python tests/packaged_setup.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NETPULSE-1.5.5-unsigned-test-only
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            dist/release-155/*.zip
+            dist/release-155/*.exe
+            dist/release-155/SHA256SUMS.txt

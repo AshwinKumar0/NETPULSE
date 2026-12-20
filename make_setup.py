@@ -1,13 +1,14 @@
 """Build from the verified, data-free portable ZIP. Run from the repository root."""
 
 import hashlib
+import os
 import subprocess
 import zipfile
 from pathlib import Path
 
-root = Path("dist/release-154")
+root = Path("dist/release-155")
 app = root / "NetPulse"
-archive = Path("dist/release-154/NetPulse-1.5.4-Windows.zip")
+archive = Path("dist/release-155/NetPulse-1.5.5-Windows.zip")
 with zipfile.ZipFile(archive) as z:
     assert not any(p.lower().startswith("netpulse/data/") for p in z.namelist())
     assert (
@@ -28,8 +29,13 @@ with Path("build/setup-remove.nsh").open("w", encoding="utf-8-sig") as f:
     for p in sorted(files, key=lambda p: len(p.parts), reverse=True):
         cmd = "RMDir" if p.is_dir() else "Delete"
         print(cmd, '"$INSTDIR\\' + str(p.relative_to(app)) + '"', file=f)
-subprocess.run(["build/setup-tools/makensis.exe", "/V2", "setup.nsi"], check=True)
-exe = root / "NetPulse-Setup-1.5.4.exe"
+compiler = os.environ.get("NSIS", "build/setup-tools/makensis.exe")
+signed = bool(os.environ.get("NETPULSE_CERT"))
+flags = ["/DSIGN"] if signed else []
+subprocess.run([compiler, "/V2", *flags, "setup.nsi"], check=True)
+exe = root / "NetPulse-Setup-1.5.5.exe"
+if signed:
+    subprocess.run(["pwsh", "-NoProfile", "-File", "tools/sign.ps1", exe], check=True)
 (root / "SHA256SUMS.txt").write_text(
     "".join(
         f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.name}\n"

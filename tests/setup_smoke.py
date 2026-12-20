@@ -29,7 +29,7 @@ with tempfile.TemporaryDirectory(dir=Path("build").resolve()) as temp:
         / "Microsoft/Windows/Start Menu/Programs"
         / (name + ".lnk")
     )
-    shutil.copytree("dist/release-153/NetPulse", target)
+    shutil.copytree("dist/release-154/NetPulse", target)
     history = target / "data/history.sqlite"
     with open_database(history) as db:
         k = db.create("synthetic.test", {"mode": "quick"})
@@ -59,7 +59,7 @@ with tempfile.TemporaryDirectory(dir=Path("build").resolve()) as temp:
         script = work / "test.nsi"
         script.write_text(src, encoding="utf-8-sig")
         subprocess.run(
-            ["build/setup-tools/makensis.exe", "/NOCD", "/V2", script], check=True
+            [os.environ.get("NSIS", "build/setup-tools/makensis.exe"), "/NOCD", "/V2", script], check=True
         )
 
         def run_setup(out=out):
@@ -79,7 +79,7 @@ with tempfile.TemporaryDirectory(dir=Path("build").resolve()) as temp:
                 assert winreg.QueryValueEx(key, "DisplayIcon")[0] == str(exe)
             subprocess.run([exe, "--self-test"], check=True, timeout=60)
             assert sha(target / "Third party notices.txt") == sha(
-                Path("dist/release-154/NetPulse/Third party notices.txt")
+                Path("dist/release-155/NetPulse/Third party notices.txt")
             )
         finally:
             subprocess.run([target / "Uninstall.exe", "/S"], check=True, timeout=60)
