@@ -1,4 +1,4 @@
-# NetPulse 1.5.3 • Windows release candidate
+# NetPulse 1.5.4 • Windows release candidate
 
 For Setup, close NetPulse, run the installer and open NetPulse from Start. Reinstalling preserves the data folder. Uninstalling also keeps local history in %LOCALAPPDATA%\Programs\NetPulse\data. Back up this folder before upgrades.
 

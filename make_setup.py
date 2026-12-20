@@ -5,9 +5,9 @@ import subprocess
 import zipfile
 from pathlib import Path
 
-root = Path("dist/release-153")
+root = Path("dist/release-154")
 app = root / "NetPulse"
-archive = Path("dist/release-153/NetPulse-1.5.3-Windows.zip")
+archive = Path("dist/release-154/NetPulse-1.5.4-Windows.zip")
 with zipfile.ZipFile(archive) as z:
     assert not any(p.lower().startswith("netpulse/data/") for p in z.namelist())
     assert (
@@ -29,7 +29,7 @@ with Path("build/setup-remove.nsh").open("w", encoding="utf-8-sig") as f:
         cmd = "RMDir" if p.is_dir() else "Delete"
         print(cmd, '"$INSTDIR\\' + str(p.relative_to(app)) + '"', file=f)
 subprocess.run(["build/setup-tools/makensis.exe", "/V2", "setup.nsi"], check=True)
-exe = root / "NetPulse-Setup-1.5.3.exe"
+exe = root / "NetPulse-Setup-1.5.4.exe"
 (root / "SHA256SUMS.txt").write_text(
     "".join(
         f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.name}\n"
