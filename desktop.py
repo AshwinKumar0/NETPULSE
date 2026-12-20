@@ -3,6 +3,7 @@
 import ctypes
 import json
 import msvcrt
+import re
 import secrets
 import socket
 import sys
@@ -11,6 +12,7 @@ import threading
 import time
 import traceback
 import urllib.request
+from datetime import UTC, datetime
 from pathlib import Path
 
 import uvicorn
@@ -19,6 +21,17 @@ import webview
 from netpulse.api import application
 from netpulse.noc import management
 from netpulse.path_report import escalation
+
+
+def export_name(data, key, ext):
+    if ext != "json":
+        return f"NetPulse-{key}.{ext}"
+    host = re.sub(r"[^a-zA-Z0-9.-]", "-", data["hostname"])[:80]
+    mode = re.sub(r"[^a-zA-Z0-9-]", "-", data["mode"])[:16]
+    stamp = datetime.fromtimestamp(data["started_ms"] / 1000, UTC).strftime(
+        "%Y%m%d-%H%M%SZ"
+    )
+    return f"NetPulse-{host}-{stamp}-{mode}-{key[:8]}.json"
 
 
 def launch(folder, hidden_test=None, *, monitoring=True):
@@ -123,7 +136,7 @@ def launch(folder, hidden_test=None, *, monitoring=True):
                     )
                     files = window.create_file_dialog(
                         webview.FileDialog.SAVE,
-                        save_filename=f"NetPulse-{key}.{ext}",
+                        save_filename=export_name(data, key, ext),
                         file_types=(
                             "Management report (*.html)"
                             if key == "management"

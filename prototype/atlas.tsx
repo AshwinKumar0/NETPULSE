@@ -35,7 +35,8 @@ const icons = [Activity, ScanLine, Bell, FileChartColumn, Settings];
 const fmt = (x: any, unit = "") =>
   x == null || x === "" ? "—" : String(x) + unit;
 const date = (t: number) => (t ? new Date(t).toLocaleString() : "—");
-const ms = (n: number) => fmt(n, " ms");
+const ms = (n: number) =>
+  fmt(Number.isFinite(n) ? Number(n.toFixed(2)) : n, " ms");
 const us = (n: number) => (n == null ? "—" : ms(Math.round(n / 10) / 100));
 const ip = (n: number) => (n ? "IPv" + n : "—");
 const title = (x: string) => x.replaceAll("_", " ");
@@ -167,8 +168,9 @@ function Directory({ go, query }: { go: (i: number) => void; query: string }) {
       </p>
     );
   return (
-    <div className="aDirectory">
+    <div className={query.trim() ? "aDirectory filteredViews" : "aDirectory"}>
       {names.map((n, j) => {
+        if (!views.some(([, group], i) => group === j && match(i))) return null;
         const I = icons[j];
         return (
           <div className="aPanel" key={n}>
@@ -213,10 +215,68 @@ function Options({
     </select>
   );
 }
-function Inspect({ value }: { value: any }) {
+function PingPlot({ attempts, address }: { attempts: any[]; address: string }) {
+  const [active, setActive] = useState(0);
+  const max = Math.max(
+    1,
+    ...attempts.map((o) =>
+      o.outcome === "observed" ? (o.duration_us ?? 0) : 0,
+    ),
+  );
+  const describe = (o: any, i: number) =>
+    "Attempt " +
+    (o.detail.attempt ?? i + 1) +
+    " · " +
+    (o.outcome === "observed" && o.duration_us != null
+      ? us(o.duration_us)
+      : title(o.detail.reason || o.outcome));
+  return (
+    <figure className="pingPlot">
+      <figcaption>
+        Ping round trip · {address}{" "}
+        <small>0–{us(max)} · Bar = reply · Dash = no timing</small>
+      </figcaption>
+      <div className="aStrip">
+        {attempts.map((o, i) => (
+          <span
+            key={o.id}
+            role="img"
+            tabIndex={0}
+            aria-label={describe(o, i)}
+            title={describe(o, i)}
+            onFocus={() => setActive(i)}
+            onMouseEnter={() => setActive(i)}
+          >
+            <i
+              style={
+                o.outcome === "observed" && o.duration_us != null
+                  ? { height: Math.max(2, (o.duration_us * 100) / max) + "%" }
+                  : undefined
+              }
+            />
+          </span>
+        ))}
+      </div>
+      <output>
+        {describe(
+          attempts[active] ?? attempts[0],
+          attempts[active] ? active : 0,
+        )}
+      </output>
+    </figure>
+  );
+}
+
+function Inspect({
+  value,
+  label = "Recorded fields",
+}: {
+  value: any;
+  label?: string;
+}) {
   return (
     <details className="aRaw">
-      <summary>Recorded fields</summary>
+      <summary>{label}</summary>
       <pre>{JSON.stringify(value, null, 2)}</pre>
     </details>
   );
@@ -246,6 +306,7 @@ export function Atlas(m: any) {
   const [term, search] = useState(""),
     [filter, limit] = useState("All"),
     [family, familySet] = useState("All families");
+  const [groupAnswers, setGroupAnswers] = useState(true);
   const [query, setQuery] = useState("");
   const [pin, type] = useState(""),
     [error, fail] = useState(""),
@@ -638,7 +699,7 @@ export function Atlas(m: any) {
             ].join(" · "),
             2,
           )}
-          {m.caps?.adapters.map((x: any, j: number) =>
+          {m.caps?.adapters?.map((x: any, j: number) =>
             note(x.name, "MTU " + x.mtu + " · " + x.ips.join(", "), j),
           )}
         </>
@@ -959,6 +1020,7 @@ export function Atlas(m: any) {
             "Timings describe the original requests. First byte already includes connection setup.",
             2,
           )}
+          {area(link(20, "HTTP exchange"), link(18, "DNS answers"))}
         </>
       );
       if (v === 3 && r.reference_comparison?.length) {
@@ -1184,7 +1246,7 @@ export function Atlas(m: any) {
       const attempts = obs.filter(
         (o) => o.method === "icmp" && o.remote_ip === selected(arr)?.ip,
       );
-      const max = Math.max(1, ...attempts.map((o) => o.duration_us || 0));
+
       if (v === 16) summary = null;
       content =
         v === 16 ? (
@@ -1192,15 +1254,11 @@ export function Atlas(m: any) {
             {attempts.some(
               (o) => o.duration_us != null && o.outcome === "observed",
             ) ? (
-              <div className="aStrip">
-                {attempts.map((o) => (
-                  <span
-                    key={o.id}
-                    title={o.detail.reason || us(o.duration_us)}
-                    style={{ height: ((o.duration_us || 0) * 95) / max + "%" }}
-                  />
-                ))}
-              </div>
+              <PingPlot
+                attempts={attempts}
+                address={selected(arr).ip}
+                key={selected(arr).ip}
+              />
             ) : (
               <p className="aEmpty">
                 {attempts.length
@@ -1255,6 +1313,40 @@ export function Atlas(m: any) {
           )
         );
       const x = selected(arr);
+      const request = selected(web);
+      const side = request?.method.startsWith("reference")
+        ? "Reference"
+        : "Target";
+      const lookup = [...dns]
+        .reverse()
+        .find((o) =>
+          side === "Reference"
+            ? o.method === "reference_dns"
+            : ["dns", "dns_retry"].includes(o.method),
+        );
+      const absence = (fam: number) => {
+        const answers = lookup?.detail.answers;
+        if (
+          lookup?.outcome === "observed" &&
+          Array.isArray(answers) &&
+          !answers.some((addr: string) => addr.includes(":") === (fam === 6))
+        )
+          return (
+            "No " +
+            ip(fam) +
+            " address returned by the system lookup for this " +
+            side.toLowerCase() +
+            ". HTTPS was not tested for this family."
+          );
+        return (
+          "No HTTPS result recorded for this " +
+          side.toLowerCase() +
+          ". Availability is unknown. Check DNS answers and adapter evidence."
+        );
+      };
+      const familyRequests = web.filter(
+        (o) => o.method.startsWith("reference") === (side === "Reference"),
+      );
       inspector = (
         <>
           {x &&
@@ -1267,10 +1359,37 @@ export function Atlas(m: any) {
                 " timed pairs · longest missed burst " +
                 x.longest_burst,
             )}
-          {note(
-            "Interpretation",
-            "An unanswered ping alone cannot establish an outage. Errors are excluded from the missed count.",
-            1,
+          {v === 16 ? (
+            note(
+              "Interpretation",
+              "An unanswered ping alone cannot establish an outage. Errors are excluded from the missed count.",
+              1,
+            )
+          ) : (
+            <>
+              {request
+                ? note(
+                    side + " · " + ip(request.family) + " HTTPS",
+                    request.detail.status
+                      ? "HTTP " +
+                          request.detail.status +
+                          " received. " +
+                          (request.detail.status >= 400
+                            ? "The responder returned an error. Check the service and any intermediary."
+                            : "This response applies only to the selected request.")
+                      : title(request.outcome) +
+                          " · " +
+                          title(
+                            request.detail.reason || "No HTTP status recorded",
+                          ),
+                  )
+                : note("HTTPS", "No HTTPS observations recorded.")}
+              {[4, 6]
+                .filter((fam) => !familyRequests.some((o) => o.family === fam))
+                .map((fam) => note(ip(fam), absence(fam), fam))}
+              {link(18, "DNS answers")}
+              {link(14, "Adapters")}
+            </>
           )}
           {selectedInfo(v === 16 ? arr : web)}
           {link(23, "Compare paths")}
@@ -1303,7 +1422,33 @@ export function Atlas(m: any) {
         ])
         .filter(include);
       if (v <= 19) {
-        const x = selected(records)?.detail;
+        // Group positive answer sets only. Failed requests and different host roles stay distinct.
+        const groups = new Map<string, any[]>();
+        records.forEach((o, i) => {
+          const d = o.detail;
+          const answers = d.values || d.answers || [];
+          const key =
+            v === 18 &&
+            groupAnswers &&
+            o.outcome === "observed" &&
+            answers.length &&
+            (!d.rcode || d.rcode === "NOERROR")
+              ? JSON.stringify([
+                  o.method,
+                  d.hostname,
+                  d.record_type,
+                  d.rcode,
+                  d.aliases,
+                  [...answers].sort(),
+                ])
+              : String(i);
+          const group = groups.get(key) || [];
+          group.push(o);
+          groups.set(key, group);
+        });
+        const sets = Array.from(groups.values());
+        const chosenRecords = selected(sets) || [];
+        const x = chosenRecords[0]?.detail;
         controls = area(
           q,
           <Options
@@ -1315,19 +1460,35 @@ export function Atlas(m: any) {
             }}
           />,
         );
+        if (v === 18)
+          controls = area(
+            controls,
+            <button
+              aria-pressed={groupAnswers}
+              onClick={() => {
+                setGroupAnswers(!groupAnswers);
+                pick(0);
+              }}
+            >
+              Group matching answers
+            </button>,
+          );
         content = list(
           v === 18
             ? "Type|Response|Answers|TTL|Time"
             : "Resolver|Transport|Type|Result|Time",
-          records.map((o) => {
-            const y = o.detail;
+          sets.map((group) => {
+            const o = group[0],
+              y = o.detail;
             return v === 18
               ? [
                   y.record_type || title(o.method),
                   y.rcode || y.reason || o.outcome,
                   (y.values || y.answers || []).join(", "),
-                  fmt(y.ttl, " s"),
-                  us(o.duration_us),
+                  group.length > 1 ? "See details" : fmt(y.ttl, " s"),
+                  group.length > 1
+                    ? group.length + " checks"
+                    : us(o.duration_us),
                 ]
               : [
                   y.resolver || "Windows",
@@ -1360,7 +1521,26 @@ export function Atlas(m: any) {
               "Deep uses supported configured resolvers only. Missing records are distinct from timeouts.",
               2,
             )}
-            {selectedInfo(records)}
+            {chosenRecords.length > 1 &&
+              list(
+                "Resolver|TTL|Time",
+                chosenRecords.map((o: any) => [
+                  o.detail.resolver || "Windows",
+                  fmt(o.detail.ttl, " s"),
+                  us(o.duration_us),
+                ]),
+              )}
+            {chosenRecords.map((o: any, i: number) => (
+              <Inspect
+                key={o.id}
+                label={
+                  chosenRecords.length === 1
+                    ? "Recorded fields"
+                    : (o.detail.resolver || "Windows") + " · request " + (i + 1)
+                }
+                value={o}
+              />
+            ))}
           </>
         );
       } else if (v === 20) {
@@ -1588,9 +1768,14 @@ export function Atlas(m: any) {
                 (net.verification ? " · RIPEstat / MaxMind GeoLite" : ""),
               2,
             )}
-            {place && <Inspect value={place} />}
-            {path && <Inspect value={path} />}
-            {save(true)}
+            {place && (
+              <Inspect label="Address and geolocation fields" value={place} />
+            )}
+            {path && <Inspect label="Route and ASN fields" value={path} />}
+            {area(
+              v <= 24 ? link(25, "View route map") : link(22, "View hops"),
+              save(true),
+            )}
           </>
         );
       }
@@ -2078,7 +2263,6 @@ export function Atlas(m: any) {
             "Include the hostname for confirmed events. Windows settings can hide notifications.",
           )}
           {d.notify_error && <p role="alert">Windows notification failed.</p>}
-          {g !== 2 && link(35)}
         </div>
       );
     } else {
@@ -2157,7 +2341,9 @@ export function Atlas(m: any) {
         custom = (
           <div className="aReports">
             <div className="aPanel">
-              <div className="aHead">HTTPS response time</div>
+              <div className="aHead">
+                HTTPS response time {link(36, "Performance")}
+              </div>
               {rangeBar}
               {points.length ? (
                 graph("web")
@@ -2172,7 +2358,9 @@ export function Atlas(m: any) {
               {health}
             </div>
             <div className="aPanel">
-              <div className="aHead">Recent checks</div>
+              <div className="aHead">
+                Recent checks {link(37, "All saved checks")}
+              </div>
               {historyRows(m.runs.slice(0, 5), m.openRun)}
             </div>
           </div>
@@ -2225,7 +2413,7 @@ export function Atlas(m: any) {
               p.assessment?.title,
             ]),
           )}
-          {area(link(22))}
+          {area(link(22, "View hop details"), link(38, "All exports"))}
         </>
       );
     inspector = (
@@ -2312,17 +2500,37 @@ export function Atlas(m: any) {
         "Manual checks stay on this device. Monitoring samples expire after seven days. Open saved reports without new checks.",
       );
     } else {
-      action = a("Refresh", m.init, active || busy);
-      content = list("Resource|Provider|State", [
-        ["Ping", "Windows", m.caps?.icmp ? "Available" : "Unavailable"],
-        ["HTTPS", "Windows curl", m.caps?.https ? "Available" : "Unavailable"],
-        ["Map", "Natural Earth", "Bundled"],
-        ["City", "DB-IP", net?.city_date],
-        ["ASN", "DB-IP", net?.asn_date],
-        ["Fallback", "IPtoASN", "Local"],
+      action = a("Refresh capabilities", m.init, active || busy);
+      content = list("Resource|Provider|Availability|Database build date", [
+        ["Ping", "Windows", m.caps?.icmp ? "Available" : "Unavailable", "—"],
+        [
+          "HTTPS",
+          "Windows curl",
+          m.caps?.https ? "Available" : "Unavailable",
+          "—",
+        ],
+        ["Map", "Natural Earth", "Bundled", "—"],
+        [
+          "City",
+          "DB-IP",
+          net?.city_date ? "Recorded" : "Unknown",
+          net?.city_date ?? "—",
+        ],
+        [
+          "ASN",
+          "DB-IP",
+          net?.asn_date ? "Recorded" : "Unknown",
+          net?.asn_date ?? "—",
+        ],
+        ["Fallback", "IPtoASN", "Local", "—"],
       ]);
       inspector = (
         <>
+          {note(
+            "Refresh scope",
+            "Rechecks local capabilities and reloads the saved check list. Dates come from the selected report. Refresh does not download databases.",
+            2,
+          )}
           {note("NetPulse", "Windows preview · 1.5.3 · Workspace edition")}
           {note(
             "Sources",
@@ -2529,7 +2737,7 @@ export function Atlas(m: any) {
           onClose={() => expand(false)}
         >
           <div className="aHead">
-            Full evidence
+            Full evidence · diagnostic report
             <button aria-label="Close evidence" onClick={() => expand(false)}>
               <X />
             </button>
@@ -2566,7 +2774,7 @@ function historyRows(
           }}
           onKeyDown={(e) => e.stopPropagation()}
         >
-          Open <ArrowUpRight />
+          Diagnostics overview <ArrowUpRight />
         </button>,
       ])}
     />

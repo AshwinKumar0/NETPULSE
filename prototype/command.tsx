@@ -92,6 +92,14 @@ export function Chart({
   const [pos, hover] = useState<number>();
   const values = s.trend.filter((n): n is number => n != null),
     base = s.reading.baseline;
+  if (!values.length && !mini)
+    return (
+      <div className="emptyLatency">
+        <b>Latency (last 30 minutes)</b>
+        <p>Awaiting timed samples</p>
+        {base != null && <small>Baseline {ms(base)}</small>}
+      </div>
+    );
   const step = Math.ceil(Math.max(1, ...values, base ?? 0) / 6),
     top = step * 7;
   const x = (i: number) => 5 + (i * 490) / 29,
@@ -226,22 +234,12 @@ export function Chart({
         </div>
       )}
       {!mini && (
-        <small
-          className="ccHint"
-          style={{
-            bottom:
-              pos != null || !base
-                ? "24px"
-                : 24 + Math.min(90, (base / top) * 107) + "px",
-          }}
-        >
+        <small className="ccHint">
           {pos != null
             ? 29 - pos + " min ago · " + ms(s.trend[pos])
-            : values.length
-              ? base
-                ? "Baseline " + ms(base)
-                : ""
-              : "Awaiting timed samples"}
+            : base != null
+              ? "Baseline " + ms(base)
+              : ""}
         </small>
       )}
     </div>

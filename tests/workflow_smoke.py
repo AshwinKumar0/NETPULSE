@@ -100,7 +100,9 @@ def verify_exports(window):
                 path = next(destination.glob("NetPulse-*.json"))
                 data = json.loads(path.read_text(encoding="utf8"))
                 assert data["hostname"] == "shift.test" and data["observation"]
-                key = path.stem.removeprefix("NetPulse-")
+                key = data["id"]
+                assert path.name == desktop.export_name(data, key, "json")
+                assert "shift.test-" in path.name and f"-{data['mode']}-" in path.name
             else:
                 assert bridge(
                     "management" if ext == "html" else key, token, ext == "txt"
